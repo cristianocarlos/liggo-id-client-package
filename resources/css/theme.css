@@ -1,0 +1,46 @@
+/*
+ * Base de cores comum dos produtos Liggo (ADR 0006 do Sendo): papel branco, tinta #1A1C2E, cinzas, vermelho #D8343F,
+ * verde e âmbar, em claro e escuro (light-dark). O destaque é de cada produto: o app.css dele importa este arquivo
+ * depois do tailwindcss e define --car, --car-ink, --tint e --soft.
+ * O tema escolhido pela pessoa chega pelo atributo data-theme no <html> (ADR 0009 do Sendo).
+ */
+:root {
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #14151f);
+    --ink: light-dark(#1a1c2e, #e8e9f3);
+    --mut: light-dark(#62657a, #9a9db3);
+    --line: light-dark(#e4e5ee, #2a2d42);
+    --red: light-dark(#d8343f, #ff6b73);
+    --ok: light-dark(#17824e, #5fd39b);
+    --warn: light-dark(#9a6200, #f0b94d);
+}
+
+:root[data-theme='light'] {
+    color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+}
+
+/* Classes do Tailwind usadas pelas telas do pacote e do produto (bg-car, text-mut, border-line...). */
+@theme inline {
+    --color-bg: var(--bg);
+    --color-ink: var(--ink);
+    --color-mut: var(--mut);
+    --color-line: var(--line);
+    --color-soft: var(--soft);
+    --color-tint: var(--tint);
+    --color-car: var(--car);
+    --color-car-ink: var(--car-ink);
+    --color-red: var(--red);
+    --color-ok: var(--ok);
+    --color-warn: var(--warn);
+}
+
+@layer base {
+    :focus-visible {
+        outline: 2px solid var(--car);
+        outline-offset: 2px;
+    }
+}

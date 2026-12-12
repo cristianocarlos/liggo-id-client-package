@@ -1,0 +1,29 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "liggo/id-client",
+    "description": "Login, 2FA, \"Esqueci minha senha\", troca de e-mail e Meu perfil pela API do Liggo ID, comuns aos produtos Liggo (backend Laravel e telas Inertia/React).",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3",
+        "firebase/php-jwt": "^7.3",
+        "illuminate/http": "^13.0",
+        "illuminate/routing": "^13.0",
+        "illuminate/support": "^13.0",
+        "inertiajs/inertia-laravel": "^3.8"
+    },
+    "autoload": {
+        "psr-4": {
+            "Liggo\\IdClient\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Liggo\\IdClient\\LiggoIdServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
