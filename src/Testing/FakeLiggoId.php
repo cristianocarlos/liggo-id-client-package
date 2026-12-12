@@ -174,6 +174,33 @@ trait FakeLiggoId
     }
 
     /**
+     * Corpo do 422 da API para convite usado, cancelado, vencido ou de quem já não está convidado.
+     *
+     * @return array{error: string, message: string}
+     */
+    protected function invalidInvitationTokenBody(): array
+    {
+        return ['error' => 'invalid_invitation_token', 'message' => 'Este convite não vale mais: já foi usado, foi cancelado ou expirou. Peça um novo convite a quem administra a conta.'];
+    }
+
+    /**
+     * Http::fake com as rotas /v1/auth/invitation/* respondendo como num aceite que dá certo, de quem ainda não tem senha.
+     * As respostas dadas substituem as padrão (mesmo endereço).
+     *
+     * @param  array<string, mixed>  $responses
+     */
+    protected function fakeInvitationApi(array $responses = []): void
+    {
+        $this->fakeApi([
+            ...$responses,
+            'http://apid.test/v1/auth/invitation/token' => $responses['http://apid.test/v1/auth/invitation/token']
+                ?? Http::response(['first_name' => 'Pedro', 'email' => 'pedro.alves@horizonte.com.br', 'account_name' => 'Grupo Horizonte', 'needs_password' => true]),
+            'http://apid.test/v1/auth/invitation/accept' => $responses['http://apid.test/v1/auth/invitation/accept']
+                ?? Http::response(null, 204),
+        ]);
+    }
+
+    /**
      * Http::fake com as rotas /v1/auth/password/* respondendo como numa redefinição que dá certo.
      * As respostas dadas substituem as padrão (mesmo endereço).
      *

@@ -103,6 +103,38 @@ class LiggoIdClient
     }
 
     /**
+     * Confere o convite do link do e-mail. Lança LiggoIdException (invalid_invitation_token ou account_suspended) se
+     * não vale.
+     *
+     * @return array{first_name: string, email: string, account_name: string, needs_password: bool}
+     */
+    public function checkInvitationToken(string $token, string $userIp): array
+    {
+        $response = $this->asProduct('v1/auth/invitation/token', ['token' => $token, 'user_ip' => $userIp]);
+
+        return [
+            'first_name' => (string) $response->json('first_name', ''),
+            'email' => (string) $response->json('email', ''),
+            'account_name' => (string) $response->json('account_name', ''),
+            'needs_password' => (bool) $response->json('needs_password', false),
+        ];
+    }
+
+    /**
+     * Aceita o convite, criando a senha de quem ainda não tem (sem senha, só aceita). Lança LiggoIdException com o erro
+     * do convite ou com os erros da senha.
+     */
+    public function acceptInvitation(string $token, ?string $password, ?string $passwordConfirmation, string $userIp): void
+    {
+        $this->asProduct('v1/auth/invitation/accept', array_filter([
+            'token' => $token,
+            'password' => $password,
+            'password_confirmation' => $passwordConfirmation,
+            'user_ip' => $userIp,
+        ], fn (?string $value): bool => $value !== null));
+    }
+
+    /**
      * Confere na hora se o token ainda tem todos os escopos pedidos. Lança LiggoIdException se recusar.
      *
      * @param  list<string>  $scopes

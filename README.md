@@ -4,6 +4,7 @@ Tudo o que um produto Liggo (Sendo, Voko, Emisio, Mono) faz com a API do Liggo I
 
 - login: senha, código do 2FA, configuração do 2FA no primeiro login, escolha da conta, renovação do token e sair;
 - "Esqueci minha senha" e a nova senha pelo link do e-mail;
+- aceite do convite de quem não administra a conta, criando a senha de quem ainda não tem login;
 - Meu perfil: nome, troca de e-mail (confirmada pelo link) e troca de senha;
 - conferência do access token pelo JWKS, escopos por tela (`liggo.scope`) e `authorize` nas ações sensíveis.
 
@@ -86,11 +87,11 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
    }
    ```
 
-9. Liggo ID (tela Produtos do `/web`): cadastrar `https://<produto>/reset-password` e `https://<produto>/confirm-email` no produto.
+9. Liggo ID (tela Produtos do `/web`): cadastrar `https://<produto>/reset-password`, `https://<produto>/confirm-email` e `https://<produto>/invitation` no produto.
 
 ## Endereços reservados
 
-O produto não pode criar rotas com estes endereços (as dele, carregadas depois, esconderiam as do pacote sem erro). `/reset-password` e `/confirm-email` estão cadastrados no Liggo ID e não mudam.
+O produto não pode criar rotas com estes endereços (as dele, carregadas depois, esconderiam as do pacote sem erro). `/reset-password`, `/confirm-email` e `/invitation` estão cadastrados no Liggo ID e não mudam.
 
 | Endereço | Rota | Para quê |
 |----------|------|----------|
@@ -101,6 +102,7 @@ O produto não pode criar rotas com estes endereços (as dele, carregadas depois
 | `GET/POST /login/forgot-password` | `liggo-id.password.request`, `liggo-id.password.email` | "Esqueci minha senha" |
 | `GET/POST /reset-password/{token}` | `liggo-id.password.reset`, `liggo-id.password.update` | nova senha pelo link |
 | `GET/POST /confirm-email/{token}` | `liggo-id.email-change.show`, `liggo-id.email-change.confirm` | confirmação do novo e-mail |
+| `GET/POST /invitation/{token}` | `liggo-id.invitation.show`, `liggo-id.invitation.accept` | aceite do convite (com ou sem login) |
 | `GET/PUT /profile` | `liggo-id.profile.edit`, `liggo-id.profile.update` | Meu perfil e o nome |
 | `PUT /profile/password` | `liggo-id.profile.password.update` | troca de senha |
 | `POST/DELETE /profile/email`, `POST /profile/email/resend` | `liggo-id.profile.email.*` | troca de e-mail |
