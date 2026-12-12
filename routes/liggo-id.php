@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Liggo\IdClient\Http\Controllers\Auth\AcceptInvitationController;
 use Liggo\IdClient\Http\Controllers\Auth\ChooseAccountController;
 use Liggo\IdClient\Http\Controllers\Auth\EmailChangeController;
 use Liggo\IdClient\Http\Controllers\Auth\ForgotPasswordController;
@@ -16,8 +15,8 @@ use Liggo\IdClient\Http\Controllers\Profile\ProfilePasswordController;
 
 /*
  * Rotas do Liggo ID, carregadas pelo LiggoId::routes() no routes/web.php do produto.
- * Os endereços estão reservados (README do pacote); /reset-password, /confirm-email e /invitation também estão
- * cadastrados no produto no Liggo ID, então não mudam.
+ * Os endereços estão reservados (README do pacote); /reset-password e /confirm-email também estão cadastrados no
+ * produto no Liggo ID, então não mudam.
  */
 Route::name('liggo-id.')->group(function (): void {
     // Login: cada passo só abre com o passo pendente certo na sessão.
@@ -44,11 +43,6 @@ Route::name('liggo-id.')->group(function (): void {
     // Abre com ou sem login: a pessoa pode clicar no link em outro aparelho.
     Route::get('confirm-email/{token}', [EmailChangeController::class, 'show'])->name('email-change.show');
     Route::post('confirm-email/{token}', [EmailChangeController::class, 'confirm'])->name('email-change.confirm');
-
-    // Aceite do convite de quem não administra a conta (o Liggo ID monta o link com o endereço cadastrado no produto).
-    // Abre com ou sem login, como a confirmação do e-mail.
-    Route::get('invitation/{token}', [AcceptInvitationController::class, 'show'])->name('invitation.show');
-    Route::post('invitation/{token}', [AcceptInvitationController::class, 'accept'])->name('invitation.accept');
 
     Route::middleware('liggo.auth')->group(function (): void {
         // Meu perfil: sem escopo, todo mundo que entrou tem. Os dados são do Liggo ID.
