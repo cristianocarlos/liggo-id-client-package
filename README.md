@@ -3,8 +3,8 @@
 Tudo o que um produto Liggo (Sendo, Voko, Emisio, Mono) faz com a API do Liggo ID, num pacote só, com o backend Laravel e as telas Inertia/React:
 
 - login: senha, código do 2FA, configuração do 2FA no primeiro login, escolha da conta, renovação do token e sair;
-- "Esqueci minha senha" e a nova senha pelo link do e-mail;
-- Meu perfil: nome, troca de e-mail (confirmada pelo link) e troca de senha;
+- "Esqueci minha senha" (o pedido do link; a nova senha é criada na administração da conta do Liggo ID, onde o link abre);
+- Meu perfil: nome, troca de e-mail (o pedido, o reenvio e o cancelamento; o link de confirmação abre na administração da conta do Liggo ID) e troca de senha;
 - conferência do access token pelo JWKS, escopos por tela (`liggo.scope`) e `authorize` nas ações sensíveis.
 
 As decisões estão no ADR 0010 do Sendo (`../../sendo/docs/adr/0010-liggo-id-num-pacote-comum.md`), que foi o primeiro produto.
@@ -86,11 +86,11 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
    }
    ```
 
-9. Liggo ID (tela Produtos do `/web`): cadastrar `https://<produto>/reset-password` e `https://<produto>/confirm-email` no produto.
+9. Liggo ID (tela Produtos do `/web`): cadastrar o "Endereço do login" (`https://<produto>/login`). Os links de nova senha e de confirmação do novo e-mail abrem na administração da conta do Liggo ID, que depois lista os produtos da pessoa com esse endereço; o produto não tem página para eles.
 
 ## Endereços reservados
 
-O produto não pode criar rotas com estes endereços (as dele, carregadas depois, esconderiam as do pacote sem erro). `/reset-password` e `/confirm-email` estão cadastrados no Liggo ID e não mudam.
+O produto não pode criar rotas com estes endereços (as dele, carregadas depois, esconderiam as do pacote sem erro).
 
 | Endereço | Rota | Para quê |
 |----------|------|----------|
@@ -99,8 +99,6 @@ O produto não pode criar rotas com estes endereços (as dele, carregadas depois
 | `GET/POST /login/two-factor/setup` | `liggo-id.two-factor.setup(.store)` | configuração do 2FA |
 | `GET/POST /login/account` | `liggo-id.account.choose(.store)` | escolha da conta |
 | `GET/POST /login/forgot-password` | `liggo-id.password.request`, `liggo-id.password.email` | "Esqueci minha senha" |
-| `GET/POST /reset-password/{token}` | `liggo-id.password.reset`, `liggo-id.password.update` | nova senha pelo link |
-| `GET/POST /confirm-email/{token}` | `liggo-id.email-change.show`, `liggo-id.email-change.confirm` | confirmação do novo e-mail |
 | `GET/PUT /profile` | `liggo-id.profile.edit`, `liggo-id.profile.update` | Meu perfil e o nome |
 | `PUT /profile/password` | `liggo-id.profile.password.update` | troca de senha |
 | `POST/DELETE /profile/email`, `POST /profile/email/resend` | `liggo-id.profile.email.*` | troca de e-mail |

@@ -5,8 +5,8 @@ namespace Liggo\IdClient;
 use RuntimeException;
 
 /**
- * Recusa esperada da API do Liggo ID (senha errada, código inválido, challenge vencido, escopo faltando,
- * link de senha vencido...) ou falha de conexão com ela. A mensagem é a que a API mandou, para mostrar
+ * Recusa esperada da API do Liggo ID (senha errada, código inválido, challenge vencido, escopo faltando...)
+ * ou falha de conexão com ela. A mensagem é a que a API mandou, para mostrar
  * à pessoa como veio. Nos erros de validação da API (422 com errors), os erros de cada campo vêm em $errors.
  */
 class LiggoIdException extends RuntimeException

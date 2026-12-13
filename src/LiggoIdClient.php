@@ -8,8 +8,8 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Chamadas à API do Liggo ID. Os passos do login, o refresh, a redefinição de senha e a confirmação do e-mail vão com
- * as credenciais do produto (Basic) e o IP da pessoa (user_ip); me e logout, com o access token (Bearer); authorize e
+ * Chamadas à API do Liggo ID. Os passos do login, o refresh e o "Esqueci minha senha" vão com as credenciais do
+ * produto (Basic) e o IP da pessoa (user_ip); me e logout, com o access token (Bearer); authorize e
  * o Meu perfil, com o Bearer e as credenciais do produto no corpo.
  * Recusas da API e falhas de conexão viram LiggoIdException (com os erros por campo, se a API validou).
  */
@@ -65,39 +65,13 @@ class LiggoIdClient
     }
 
     /**
-     * Pede o e-mail com o link para criar uma nova senha. A API responde igual exista ou não o e-mail.
+     * Pede o e-mail com o link para criar uma nova senha (o link abre na administração da conta do Liggo ID, não no
+     * produto). A API responde igual exista ou não o e-mail.
      */
     public function forgotPassword(string $email, string $userIp): void
     {
         $this->asProduct('v1/auth/password/forgot', [
             'email' => $email,
-            'user_ip' => $userIp,
-        ]);
-    }
-
-    /**
-     * Confere o link de nova senha. Lança LiggoIdException (invalid_token) se não vale mais.
-     *
-     * @return array{email: string}
-     */
-    public function checkPasswordResetToken(string $token): array
-    {
-        $response = $this->asProduct('v1/auth/password/token', ['token' => $token]);
-
-        return [
-            'email' => (string) $response->json('email', ''),
-        ];
-    }
-
-    /**
-     * Grava a nova senha pelo link. Lança LiggoIdException com invalid_token ou com os erros da senha.
-     */
-    public function resetPassword(string $token, string $password, string $passwordConfirmation, string $userIp): void
-    {
-        $this->asProduct('v1/auth/password/reset', [
-            'token' => $token,
-            'password' => $password,
-            'password_confirmation' => $passwordConfirmation,
             'user_ip' => $userIp,
         ]);
     }
@@ -163,7 +137,8 @@ class LiggoIdClient
     }
 
     /**
-     * Pede a troca do e-mail: o Liggo ID manda o link de confirmação para o novo endereço.
+     * Pede a troca do e-mail: o Liggo ID manda o link de confirmação, que abre na administração da conta, para o novo
+     * endereço.
      */
     public function requestEmailChange(string $accessToken, string $email, string $currentPassword, string $userIp): void
     {
@@ -190,30 +165,6 @@ class LiggoIdClient
     public function cancelEmailChange(string $accessToken, string $userIp): void
     {
         $this->asPerson('delete', 'v1/auth/profile/email', $accessToken, ['user_ip' => $userIp]);
-    }
-
-    /**
-     * Confere o link de confirmação do e-mail. Lança LiggoIdException (invalid_email_change_token) se não vale mais.
-     *
-     * @return array{name: string, current_email: string, new_email: string}
-     */
-    public function checkEmailChangeToken(string $token, string $userIp): array
-    {
-        $response = $this->asProduct('v1/auth/email/token', ['token' => $token, 'user_ip' => $userIp]);
-
-        return [
-            'name' => (string) $response->json('name', ''),
-            'current_email' => (string) $response->json('current_email', ''),
-            'new_email' => (string) $response->json('new_email', ''),
-        ];
-    }
-
-    /**
-     * Confirma o novo e-mail pelo link. Devolve o e-mail que passou a valer.
-     */
-    public function confirmEmailChange(string $token, string $userIp): string
-    {
-        return (string) $this->asProduct('v1/auth/email/confirm', ['token' => $token, 'user_ip' => $userIp])->json('email', '');
     }
 
     /**

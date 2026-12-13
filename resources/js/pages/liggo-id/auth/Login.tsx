@@ -4,7 +4,7 @@ import { store } from '@/routes/liggo-id/login';
 import { request as forgotPassword } from '@/routes/liggo-id/password';
 
 /**
- * Login com e-mail e senha da conta Liggo ID. Os avisos (link enviado, senha redefinida) aparecem pelo FlashNotice do AuthLayout.
+ * Login com e-mail e senha da conta Liggo ID. Os avisos (como o do link de nova senha enviado) aparecem pelo FlashNotice do AuthLayout.
  */
 export default function Login() {
     const form = useForm({ email: '', password: '' });

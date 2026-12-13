@@ -154,41 +154,17 @@ trait FakeLiggoId
     }
 
     /**
-     * Corpo do 422 da API para link de nova senha usado, cancelado ou vencido.
-     *
-     * @return array{error: string, message: string}
-     */
-    protected function invalidPasswordTokenBody(): array
-    {
-        return ['error' => 'invalid_token', 'message' => 'Este link não vale mais: já foi usado, foi cancelado ou expirou.'];
-    }
-
-    /**
-     * Corpo do 422 da API quando o produto não tem a página de nova senha cadastrada.
-     *
-     * @return array{error: string, message: string}
-     */
-    protected function passwordResetUnavailableBody(): array
-    {
-        return ['error' => 'password_reset_unavailable', 'message' => 'Este produto não tem a página de nova senha cadastrada no Liggo ID.'];
-    }
-
-    /**
-     * Http::fake com as rotas /v1/auth/password/* respondendo como numa redefinição que dá certo.
-     * As respostas dadas substituem as padrão (mesmo endereço).
+     * Http::fake com /v1/auth/password/forgot respondendo como num pedido que dá certo ("Esqueci minha senha").
+     * As respostas dadas substituem a padrão (mesmo endereço).
      *
      * @param  array<string, mixed>  $responses
      */
-    protected function fakePasswordResetApi(array $responses = []): void
+    protected function fakeForgotPasswordApi(array $responses = []): void
     {
         $this->fakeApi([
             ...$responses,
             'http://apid.test/v1/auth/password/forgot' => $responses['http://apid.test/v1/auth/password/forgot']
                 ?? Http::response(['message' => 'Se o e-mail tiver acesso, enviamos o link.'], 202),
-            'http://apid.test/v1/auth/password/token' => $responses['http://apid.test/v1/auth/password/token']
-                ?? Http::response(['first_name' => 'Carlos', 'email' => 'carlos.mendes@horizonte.com.br']),
-            'http://apid.test/v1/auth/password/reset' => $responses['http://apid.test/v1/auth/password/reset']
-                ?? Http::response(null, 204),
         ]);
     }
 }

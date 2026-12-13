@@ -10,7 +10,8 @@ use Liggo\IdClient\LiggoIdClient;
 use Liggo\IdClient\LiggoIdException;
 
 /**
- * "Esqueci minha senha": pede ao Liggo ID o e-mail com o link para a tela de nova senha do produto.
+ * "Esqueci minha senha": pede ao Liggo ID o e-mail com o link para criar uma nova senha. O link abre na administração
+ * da conta do Liggo ID, que depois lista os produtos da pessoa com o link para o login de cada um.
  */
 class ForgotPasswordController
 {

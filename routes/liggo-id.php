@@ -2,11 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use Liggo\IdClient\Http\Controllers\Auth\ChooseAccountController;
-use Liggo\IdClient\Http\Controllers\Auth\EmailChangeController;
 use Liggo\IdClient\Http\Controllers\Auth\ForgotPasswordController;
 use Liggo\IdClient\Http\Controllers\Auth\LoginController;
 use Liggo\IdClient\Http\Controllers\Auth\LogoutController;
-use Liggo\IdClient\Http\Controllers\Auth\ResetPasswordController;
 use Liggo\IdClient\Http\Controllers\Auth\TwoFactorController;
 use Liggo\IdClient\Http\Controllers\Auth\TwoFactorSetupController;
 use Liggo\IdClient\Http\Controllers\Profile\ProfileController;
@@ -15,8 +13,8 @@ use Liggo\IdClient\Http\Controllers\Profile\ProfilePasswordController;
 
 /*
  * Rotas do Liggo ID, carregadas pelo LiggoId::routes() no routes/web.php do produto.
- * Os endereços estão reservados (README do pacote); /reset-password e /confirm-email também estão cadastrados no
- * produto no Liggo ID, então não mudam.
+ * Os endereços estão reservados (README do pacote). A nova senha e a confirmação do novo e-mail não têm rota aqui:
+ * os links dos e-mails abrem na administração da conta do Liggo ID.
  */
 Route::name('liggo-id.')->group(function (): void {
     // Login: cada passo só abre com o passo pendente certo na sessão.
@@ -32,17 +30,6 @@ Route::name('liggo-id.')->group(function (): void {
         Route::get('forgot-password', [ForgotPasswordController::class, 'create'])->name('password.request');
         Route::post('forgot-password', [ForgotPasswordController::class, 'store'])->name('password.email');
     });
-
-    // Nova senha pelo link do e-mail (o Liggo ID monta o link com o endereço cadastrado no produto).
-    Route::middleware('liggo.guest')->group(function (): void {
-        Route::get('reset-password/{token}', [ResetPasswordController::class, 'show'])->name('password.reset');
-        Route::post('reset-password/{token}', [ResetPasswordController::class, 'update'])->name('password.update');
-    });
-
-    // Confirmação do novo e-mail pelo link (o Liggo ID monta o link com o endereço cadastrado no produto).
-    // Abre com ou sem login: a pessoa pode clicar no link em outro aparelho.
-    Route::get('confirm-email/{token}', [EmailChangeController::class, 'show'])->name('email-change.show');
-    Route::post('confirm-email/{token}', [EmailChangeController::class, 'confirm'])->name('email-change.confirm');
 
     Route::middleware('liggo.auth')->group(function (): void {
         // Meu perfil: sem escopo, todo mundo que entrou tem. Os dados são do Liggo ID.
