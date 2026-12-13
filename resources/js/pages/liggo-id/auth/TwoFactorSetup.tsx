@@ -17,10 +17,7 @@ export default function TwoFactorSetup({ secret, qrCodeSvg }: { secret: string; 
             </AuthHeading>
 
             {/* O SVG vem da API do Liggo ID, fonte confiável. */}
-            <div
-                className="mx-auto mb-4 size-[200px] rounded-lg bg-white p-2 [&>svg]:size-full"
-                dangerouslySetInnerHTML={{ __html: qrCodeSvg }}
-            />
+            <div className="mx-auto mb-4 size-[200px] rounded-lg bg-white p-2 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qrCodeSvg }} />
             <p className="mb-5 text-center text-[13px] text-mut">
                 Sem câmera? Digite a chave:
                 <code className="mt-1 block font-mono text-[13px] tracking-wider break-all text-ink">{secret}</code>

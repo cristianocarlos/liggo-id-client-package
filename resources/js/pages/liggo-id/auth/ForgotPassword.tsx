@@ -13,9 +13,7 @@ export default function ForgotPassword() {
     return (
         <>
             <Head title="Esqueci minha senha" />
-            <AuthHeading title="Esqueci minha senha">
-                Informe seu e-mail e receba um link para criar uma nova senha.
-            </AuthHeading>
+            <AuthHeading title="Esqueci minha senha">Informe seu e-mail e receba um link para criar uma nova senha.</AuthHeading>
 
             <form
                 noValidate

@@ -21,20 +21,49 @@ const MINIMUM_LENGTH = 10;
 
 /** Palavras óbvias em senhas brasileiras e do próprio produto. */
 const COMMON_WORDS = [
-    'senha', 'password', 'liggo', 'admin', 'acesso', 'mudar', 'teste', 'brasil', 'amor', 'deus',
-    'qwerty', 'abc', 'login', 'usuario', 'segredo', 'bemvindo', 'welcome', 'letmein',
+    'senha',
+    'password',
+    'liggo',
+    'admin',
+    'acesso',
+    'mudar',
+    'teste',
+    'brasil',
+    'amor',
+    'deus',
+    'qwerty',
+    'abc',
+    'login',
+    'usuario',
+    'segredo',
+    'bemvindo',
+    'welcome',
+    'letmein',
 ];
 
 /** Sequências de teclado e do alfabeto; o inverso também conta. */
 const SEQUENCES = ['abcdefghijklmnopqrstuvwxyz', '0123456789', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 
-const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's', '!': 'i' };
+const LEET: Record<string, string> = {
+    '0': 'o',
+    '1': 'i',
+    '3': 'e',
+    '4': 'a',
+    '5': 's',
+    '7': 't',
+    '@': 'a',
+    $: 's',
+    '!': 'i',
+};
 
 export function passwordStrength(password: string, personalWords: string[] = []): PasswordStrength {
     const characters = [...password];
 
     const requirements = [
-        { label: `Pelo menos ${MINIMUM_LENGTH} caracteres`, met: characters.length >= MINIMUM_LENGTH },
+        {
+            label: `Pelo menos ${MINIMUM_LENGTH} caracteres`,
+            met: characters.length >= MINIMUM_LENGTH,
+        },
         { label: 'Letras', met: /\p{L}/u.test(password) },
         { label: 'Números', met: /\p{N}/u.test(password) },
     ];

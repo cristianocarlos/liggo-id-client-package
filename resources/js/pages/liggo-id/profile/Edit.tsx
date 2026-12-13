@@ -52,7 +52,7 @@ export default function ProfileEdit({ profile, problem }: ProfileEditProps) {
                 {liggoIdOptions().profileAvatar?.(profile.name)}
                 <div className="min-w-0">
                     <h1 className="text-[clamp(28px,3.4vw,38px)] [overflow-wrap:anywhere]">{profile.name}</h1>
-                    <p className="mt-1.5 text-[17px] text-ink [overflow-wrap:anywhere]">{profile.email}</p>
+                    <p className="mt-1.5 text-[17px] [overflow-wrap:anywhere] text-ink">{profile.email}</p>
                     {auth && (
                         <p className="mt-1 text-[14px] text-mut">
                             {auth.role} em {auth.account.name}.{' '}
@@ -127,7 +127,12 @@ function formatExpiry(iso: string): string {
         return '';
     }
 
-    return date.toLocaleString('pt-BR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleString('pt-BR', {
+        day: 'numeric',
+        month: 'long',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
 }
 
 /** A troca pendente já venceu (a API mostra a mais recente, mesmo vencida). */
@@ -140,7 +145,11 @@ function isExpired(iso: string): boolean {
 function Email({ email, pending }: { email: string; pending: PendingEmail | null }) {
     const form = useForm({ email: '', current_password: '' });
     const [processing, setProcessing] = useState(false);
-    const visit = { preserveScroll: true, onStart: () => setProcessing(true), onFinish: () => setProcessing(false) };
+    const visit = {
+        preserveScroll: true,
+        onStart: () => setProcessing(true),
+        onFinish: () => setProcessing(false),
+    };
 
     return (
         <Section
@@ -152,13 +161,14 @@ function Email({ email, pending }: { email: string; pending: PendingEmail | null
                 <div role="status" className="rounded-lg bg-tint px-4 py-3.5 text-[14px]">
                     {isExpired(pending.expires_at) ? (
                         <p className="[overflow-wrap:anywhere]">
-                            O link para <strong className="font-semibold">{pending.email}</strong> venceu sem ser aberto. Reenvie para receber outro, ou
-                            cancele a troca. Você continua entrando com {email}.
+                            O link para <strong className="font-semibold">{pending.email}</strong> venceu sem ser aberto. Reenvie para receber outro,
+                            ou cancele a troca. Você continua entrando com {email}.
                         </p>
                     ) : (
                         <p className="[overflow-wrap:anywhere]">
                             Aguardando a confirmação de <strong className="font-semibold">{pending.email}</strong>. Abra o link que enviamos para esse
-                            endereço{formatExpiry(pending.expires_at) && <> até {formatExpiry(pending.expires_at)}</>}. Até lá, você continua entrando com{' '}
+                            endereço
+                            {formatExpiry(pending.expires_at) && <> até {formatExpiry(pending.expires_at)}</>}. Até lá, você continua entrando com{' '}
                             {email}.
                         </p>
                     )}
@@ -186,7 +196,11 @@ function Email({ email, pending }: { email: string; pending: PendingEmail | null
                     noValidate
                     className="grid gap-4"
                     onSubmit={onSubmit(() =>
-                        form.submit(requestEmailChange(), { preserveScroll: true, onSuccess: () => form.reset(), onFinish: () => form.reset('current_password') }),
+                        form.submit(requestEmailChange(), {
+                            preserveScroll: true,
+                            onSuccess: () => form.reset(),
+                            onFinish: () => form.reset('current_password'),
+                        }),
                     )}
                 >
                     <AuthField
@@ -218,14 +232,24 @@ function Email({ email, pending }: { email: string; pending: PendingEmail | null
 }
 
 function Password({ personalWords }: { personalWords: string[] }) {
-    const form = useForm({ current_password: '', password: '', password_confirmation: '' });
+    const form = useForm({
+        current_password: '',
+        password: '',
+        password_confirmation: '',
+    });
 
     return (
         <Section id="perfil-senha" title="Senha" description="Ao trocar, os outros logins com a senha antiga são encerrados. Este continua aberto.">
             <form
                 noValidate
                 className="grid gap-4"
-                onSubmit={onSubmit(() => form.submit(updatePassword(), { preserveScroll: true, onSuccess: () => form.reset(), onError: () => form.reset('current_password') }))}
+                onSubmit={onSubmit(() =>
+                    form.submit(updatePassword(), {
+                        preserveScroll: true,
+                        onSuccess: () => form.reset(),
+                        onError: () => form.reset('current_password'),
+                    }),
+                )}
             >
                 <PasswordField
                     label="Senha atual"
