@@ -35,6 +35,7 @@ abstract class LoginStepController
 
         $route = match ($step->status) {
             LoginStep::TWO_FACTOR_REQUIRED => 'liggo-id.two-factor',
+            LoginStep::EMAIL_VERIFICATION_REQUIRED => 'liggo-id.two-factor.email',
             LoginStep::TWO_FACTOR_SETUP_REQUIRED => 'liggo-id.two-factor.setup',
             LoginStep::ACCOUNT_SELECTION_REQUIRED => 'liggo-id.account.choose',
             default => null,

@@ -25,4 +25,20 @@ return [
     // Rota de início do produto: para onde a pessoa vai depois de entrar e o "voltar" das telas do pacote.
     'home_route' => 'home',
 
+    // Em produção, a API só por https://. Hosts que podem ficar em http:// mesmo em produção, separados por vírgula:
+    // só rede privada entre os serviços (ex.: liggo-id-api.railway.internal), nunca a internet. O client_secret e as
+    // senhas vão nessas chamadas.
+    'allow_http_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('LIGGO_ID_ALLOW_HTTP_HOSTS', ''))))),
+
+    // Folga, em segundos, na conferência de exp, nbf e iat do access token, para relógios um pouco fora de hora.
+    'leeway' => (int) env('LIGGO_ID_LEEWAY', 60),
+
+    // Envios por minuto, por IP de quem acessa, nas rotas do pacote (login e seus passos, "Esqueci minha senha" e
+    // Meu perfil). Protegem a cota do produto na API (600 por minuto para todos) de um script só.
+    'throttle' => [
+        'login' => (int) env('LIGGO_ID_THROTTLE_LOGIN', 20),
+        'forgot_password' => (int) env('LIGGO_ID_THROTTLE_FORGOT_PASSWORD', 5),
+        'profile' => (int) env('LIGGO_ID_THROTTLE_PROFILE', 20),
+    ],
+
 ];

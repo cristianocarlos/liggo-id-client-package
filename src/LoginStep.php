@@ -13,6 +13,9 @@ final readonly class LoginStep
 
     public const TWO_FACTOR_REQUIRED = 'two_factor_required';
 
+    /** Primeiro cadastro do 2FA: antes, o código enviado ao e-mail da pessoa (ADR 0015 da API). */
+    public const EMAIL_VERIFICATION_REQUIRED = 'email_verification_required';
+
     public const TWO_FACTOR_SETUP_REQUIRED = 'two_factor_setup_required';
 
     public const ACCOUNT_SELECTION_REQUIRED = 'account_selection_required';

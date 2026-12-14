@@ -60,6 +60,28 @@ class LiggoSession
         $this->storeTokens($refreshed, $token);
     }
 
+    /**
+     * Tokens, vencimento e conta do login, como ficam na sessão (para passar a renovação a outra requisição).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function login(): ?array
+    {
+        $login = $this->session->get(self::LOGIN_KEY);
+
+        return is_array($login) ? $login : null;
+    }
+
+    /**
+     * Põe na sessão um login renovado por outra requisição, no formato de login().
+     *
+     * @param  array<string, mixed>  $login
+     */
+    public function restoreLogin(array $login): void
+    {
+        $this->session->put(self::LOGIN_KEY, $login);
+    }
+
     public function accessToken(): ?string
     {
         return $this->session->get(self::LOGIN_KEY.'.access_token');

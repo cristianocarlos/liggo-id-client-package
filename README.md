@@ -24,6 +24,13 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
 
 2. `.env`: `LIGGO_ID_API_URL`, `LIGGO_ID_CLIENT_ID`, `LIGGO_ID_CLIENT_SECRET`, `LIGGO_ID_PRODUCT_ID` e `LIGGO_ID_ISSUER` (config `liggo-id`; `php artisan vendor:publish --tag=liggo-id-config` copia o arquivo, se precisar mudar o `home_route`).
 
+   Opcionais (ADR 0013 do Sendo):
+   - `LIGGO_ID_ALLOW_HTTP_HOSTS`: em produção a API só vale por `https://`; aqui vão os hosts de rede privada que podem ficar em `http://` (ex.: `liggo-id-api.railway.internal`).
+   - `LIGGO_ID_LEEWAY` (60): folga, em segundos, na conferência de `exp`, `nbf` e `iat` do token.
+   - `LIGGO_ID_THROTTLE_LOGIN` (20), `LIGGO_ID_THROTTLE_FORGOT_PASSWORD` (5) e `LIGGO_ID_THROTTLE_PROFILE` (20): envios por minuto, por IP, nas rotas do pacote.
+
+   O produto precisa de proxies confiáveis certos (o `user_ip` é o `$request->ip()`), sessão cifrada (`SESSION_ENCRYPT=true`) e, com mais de uma réplica, sessão e cache compartilhados (Redis): a renovação do login roda sob uma trava no cache.
+
 3. `routes/web.php`:
 
    ```php
@@ -86,7 +93,7 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
    }
    ```
 
-9. Liggo ID (tela Produtos do `/web`): cadastrar o "Endereço do login" (`https://<produto>/login`). Os links de nova senha e de confirmação do novo e-mail abrem na administração da conta do Liggo ID, que depois lista os produtos da pessoa com esse endereço; o produto não tem página para eles.
+9. Liggo ID (tela Produtos do `/web`): cadastrar a "URL do produto" (`https://<produto>/login`). Os links de nova senha e de confirmação do novo e-mail abrem na administração da conta do Liggo ID, que depois lista os produtos da pessoa com esse endereço; o produto não tem página para eles.
 
 ## Endereços reservados
 
@@ -96,6 +103,7 @@ O produto não pode criar rotas com estes endereços (as dele, carregadas depois
 |----------|------|----------|
 | `GET/POST /login` | `liggo-id.login`, `liggo-id.login.store` | e-mail e senha |
 | `GET/POST /login/two-factor` | `liggo-id.two-factor(.store)` | código do 2FA |
+| `GET/POST /login/two-factor/email`, `POST /login/two-factor/email/resend` | `liggo-id.two-factor.email(.store/.resend)` | código enviado ao e-mail antes do primeiro cadastro do 2FA |
 | `GET/POST /login/two-factor/setup` | `liggo-id.two-factor.setup(.store)` | configuração do 2FA |
 | `GET/POST /login/account` | `liggo-id.account.choose(.store)` | escolha da conta |
 | `GET/POST /login/forgot-password` | `liggo-id.password.request`, `liggo-id.password.email` | "Esqueci minha senha" |
@@ -103,6 +111,10 @@ O produto não pode criar rotas com estes endereços (as dele, carregadas depois
 | `PUT /profile/password` | `liggo-id.profile.password.update` | troca de senha |
 | `POST/DELETE /profile/email`, `POST /profile/email/resend` | `liggo-id.profile.email.*` | troca de e-mail |
 | `POST /logout` | `liggo-id.logout` | sair |
+
+## Identidade da pessoa
+
+Identifique a pessoa pelo `sub` do token (e a conta pelo `account_id`), nunca pelo `email`: o e-mail pode mudar pelo Meu perfil, e o `email` do token só muda no próximo refresh (até 15 minutos).
 
 ## O que fica no produto
 

@@ -6,6 +6,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 
 /**
  * Chamadas à API do Liggo ID. Os passos do login, o refresh e o "Esqueci minha senha" vão com as credenciais do
@@ -37,6 +38,29 @@ class LiggoIdClient
         return $this->step('v1/auth/two-factor', [
             'challenge_token' => $challengeToken,
             'code' => $code,
+            'user_ip' => $userIp,
+        ]);
+    }
+
+    /**
+     * Código enviado ao e-mail antes do primeiro cadastro do 2FA (passo email_verification_required).
+     */
+    public function emailVerification(string $challengeToken, string $code, string $userIp): LoginStep
+    {
+        return $this->step('v1/auth/email-verification', [
+            'challenge_token' => $challengeToken,
+            'code' => $code,
+            'user_ip' => $userIp,
+        ]);
+    }
+
+    /**
+     * Outro código ao e-mail: devolve o passo email_verification_required com um challenge novo.
+     */
+    public function resendEmailCode(string $challengeToken, string $userIp): LoginStep
+    {
+        return $this->step('v1/auth/email-verification/resend', [
+            'challenge_token' => $challengeToken,
             'user_ip' => $userIp,
         ]);
     }
@@ -280,9 +304,30 @@ class LiggoIdClient
 
     private function http(): PendingRequest
     {
+        $this->ensureSecureApiUrl();
+
         return Http::baseUrl((string) config('liggo-id.api_url'))
             ->acceptJson()
             ->asJson()
             ->timeout(self::TIMEOUT_SECONDS);
+    }
+
+    /**
+     * Em produção, recusa falar com a API por http://, a não ser num host liberado em liggo-id.allow_http_hosts
+     * (rede privada): as credenciais do produto e as senhas iriam abertas pela rede.
+     */
+    private function ensureSecureApiUrl(): void
+    {
+        if (! app()->isProduction()) {
+            return;
+        }
+
+        $url = (string) config('liggo-id.api_url');
+
+        if (str_starts_with($url, 'https://') || in_array(parse_url($url, PHP_URL_HOST), (array) config('liggo-id.allow_http_hosts'), true)) {
+            return;
+        }
+
+        throw new RuntimeException('LIGGO_ID_API_URL precisa ser https:// em produção (ou um host de rede privada em LIGGO_ID_ALLOW_HTTP_HOSTS).');
     }
 }

@@ -12,12 +12,16 @@ use Throwable;
 
 /**
  * Confere o access token do Liggo ID localmente: assinatura RS256 pelas chaves do JWKS,
- * typ at+jwt, emissor (iss), produto (aud = product:{id}) e validade (exp).
+ * typ at+jwt, emissor (iss), produto (aud = product:{id}) e validade (exp, com a folga liggo-id.leeway).
  * O JWKS fica uma hora em cache; um kid desconhecido (chave trocada) faz buscar de novo uma vez.
+ * O último JWKS que deu certo fica guardado: se a busca falhar (API fora do ar), as chaves conhecidas continuam
+ * valendo, em vez de deslogar todo mundo.
  */
 class AccessTokenVerifier
 {
     private const CACHE_KEY = 'liggo-id.jwks';
+
+    private const LAST_KNOWN_KEY = 'liggo-id.jwks.last-known';
 
     private const CACHE_SECONDS = 3600;
 
@@ -41,6 +45,7 @@ class AccessTokenVerifier
         try {
             // O JWT::decode só preenche o cabeçalho num stdClass já criado.
             $headers = new stdClass;
+            JWT::$leeway = (int) config('liggo-id.leeway', 60);
             $claims = JWT::decode($jwt, $keys, $headers);
         } catch (Throwable) {
             throw $this->invalid();
@@ -71,12 +76,28 @@ class AccessTokenVerifier
      */
     private function keys(): array
     {
-        $jwks = Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, fn (): array => $this->client->jwks());
+        try {
+            $jwks = Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, function (): array {
+                $jwks = $this->client->jwks();
+                Cache::forever(self::LAST_KNOWN_KEY, $jwks);
+
+                return $jwks;
+            });
+        } catch (LiggoIdException $exception) {
+            $lastKnown = Cache::get(self::LAST_KNOWN_KEY);
+
+            if (! is_array($lastKnown) || ! $exception->isTransient()) {
+                throw $exception;
+            }
+
+            $jwks = $lastKnown;
+        }
 
         try {
             return JWK::parseKeySet($jwks, 'RS256');
         } catch (Throwable) {
             Cache::forget(self::CACHE_KEY);
+            Cache::forget(self::LAST_KNOWN_KEY);
 
             throw $this->invalid();
         }

@@ -16,7 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * liggo.auth: exige o login no Liggo ID. Renova o access token a menos de 60 s do vencimento,
  * confere o token e deixa o VerifiedToken no container para os escopos e os dados compartilhados.
- * Refresh recusado ou token inválido: sai e volta ao login com o aviso.
+ * Refresh recusado ou token inválido: sai e volta ao login com o aviso. Falha passageira da API na renovação
+ * (fora do ar, 429, 5xx): segue com o token atual enquanto ele valer.
+ * Em HTTPS, o histórico do navegador das telas logadas fica cifrado (some ao sair; o "voltar" não mostra os dados).
  */
 class EnsureLiggoLogin
 {
@@ -46,6 +48,11 @@ class EnsureLiggoLogin
             return $this->signOut($exception);
         }
 
+        // O navegador só cifra em contexto seguro (HTTPS); no desenvolvimento em http://, segue sem cifrar.
+        if ($request->isSecure()) {
+            Inertia::encryptHistory();
+        }
+
         return $next($request);
     }
 
@@ -58,14 +65,14 @@ class EnsureLiggoLogin
 
     /**
      * Troca o refresh token por tokens novos e devolve o access token novo.
-     * Com o Liggo ID fora do ar e o token atual ainda válido, segue com ele (null).
+     * Com falha passageira da API (fora do ar, 429, 5xx) e o token atual ainda válido, segue com ele (null).
      */
     private function refresh(Request $request): ?string
     {
         try {
             $this->renewal->renew((string) $request->ip());
         } catch (LiggoIdException $exception) {
-            if ($exception->error === 'unreachable' && $this->session->expiresAt()?->isFuture()) {
+            if ($exception->isTransient() && $this->session->expiresAt()?->isFuture()) {
                 return null;
             }
 

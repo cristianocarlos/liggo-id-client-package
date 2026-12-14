@@ -46,6 +46,15 @@ class LiggoIdException extends RuntimeException
     }
 
     /**
+     * Falha passageira, que não diz nada sobre o login da pessoa: a API não respondeu, estourou o limite (429)
+     * ou deu erro do lado dela (5xx). Na renovação, segue com o token atual enquanto ele valer.
+     */
+    public function isTransient(): bool
+    {
+        return $this->error === 'unreachable' || $this->status === 429 || $this->status >= 500;
+    }
+
+    /**
      * A API não respondeu (fora do ar, DNS, timeout).
      */
     public static function unreachable(): self
