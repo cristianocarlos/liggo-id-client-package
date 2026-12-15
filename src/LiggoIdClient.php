@@ -89,7 +89,7 @@ class LiggoIdClient
     }
 
     /**
-     * Pede o e-mail com o link para criar uma nova senha (o link abre na administração da conta do Liggo ID, não no
+     * Pede o e-mail com o link para criar uma nova senha (o link abre na gestão da conta do Liggo ID, não no
      * produto). A API responde igual exista ou não o e-mail.
      */
     public function forgotPassword(string $email, string $userIp): void
@@ -161,7 +161,7 @@ class LiggoIdClient
     }
 
     /**
-     * Pede a troca do e-mail: o Liggo ID manda o link de confirmação, que abre na administração da conta, para o novo
+     * Pede a troca do e-mail: o Liggo ID manda o link de confirmação, que abre na gestão da conta, para o novo
      * endereço.
      */
     public function requestEmailChange(string $accessToken, string $email, string $currentPassword, string $userIp): void

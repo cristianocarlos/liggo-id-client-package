@@ -15,7 +15,7 @@ use Liggo\IdClient\Http\Controllers\Profile\ProfilePasswordController;
 /*
  * Rotas do Liggo ID, carregadas pelo LiggoId::routes() no routes/web.php do produto.
  * Os endereços estão reservados (README do pacote). A nova senha e a confirmação do novo e-mail não têm rota aqui:
- * os links dos e-mails abrem na administração da conta do Liggo ID.
+ * os links dos e-mails abrem na gestão da conta do Liggo ID.
  * Os envios têm limite por IP de quem acessa (config liggo-id.throttle, LiggoIdServiceProvider).
  */
 Route::name('liggo-id.')->group(function (): void {

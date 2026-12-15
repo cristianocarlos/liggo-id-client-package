@@ -3,8 +3,8 @@
 Tudo o que um produto Liggo (Sendo, Voko, Emisio, Mono) faz com a API do Liggo ID, num pacote só, com o backend Laravel e as telas Inertia/React:
 
 - login: senha, código do 2FA, configuração do 2FA no primeiro login, escolha da conta, renovação do token e sair;
-- "Esqueci minha senha" (o pedido do link; a nova senha é criada na administração da conta do Liggo ID, onde o link abre);
-- Meu perfil: nome, troca de e-mail (o pedido, o reenvio e o cancelamento; o link de confirmação abre na administração da conta do Liggo ID) e troca de senha;
+- "Esqueci minha senha" (o pedido do link; a nova senha é criada na gestão da conta do Liggo ID, onde o link abre);
+- Meu perfil: nome, troca de e-mail (o pedido, o reenvio e o cancelamento; o link de confirmação abre na gestão da conta do Liggo ID) e troca de senha;
 - conferência do access token pelo JWKS, escopos por tela (`liggo.scope`) e `authorize` nas ações sensíveis.
 
 As decisões estão no ADR 0010 do Sendo (`../../sendo/docs/adr/0010-liggo-id-num-pacote-comum.md`), que foi o primeiro produto.
@@ -93,7 +93,7 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
    }
    ```
 
-9. Liggo ID (tela Produtos do `/web`): cadastrar a "URL do produto" (`https://<produto>/login`). Os links de nova senha e de confirmação do novo e-mail abrem na administração da conta do Liggo ID, que depois lista os produtos da pessoa com esse endereço; o produto não tem página para eles.
+9. Liggo ID (tela Produtos do `/web`): cadastrar a "URL do produto" (`https://<produto>/login`). Os links de nova senha e de confirmação do novo e-mail abrem na gestão da conta do Liggo ID, que depois lista os produtos da pessoa com esse endereço; o produto não tem página para eles.
 
 ## Endereços reservados
 

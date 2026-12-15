@@ -4,7 +4,7 @@ import { login } from '@/routes/liggo-id';
 import { email } from '@/routes/liggo-id/password';
 
 /**
- * "Esqueci minha senha": pede o e-mail com o link para criar uma nova senha, que abre no Liggo ID (administração da
+ * "Esqueci minha senha": pede o e-mail com o link para criar uma nova senha, que abre no Liggo ID (gestão da
  * conta), não no produto.
  */
 export default function ForgotPassword() {
