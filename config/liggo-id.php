@@ -15,12 +15,12 @@ return [
     |
     */
 
-    'api_url' => rtrim((string) env('LIGGO_ID_API_URL', 'http://apid.liggo-pro.test'), '/'),
+    'api_url' => rtrim((string) env('LIGGO_ID_API_URL', 'http://id-api.liggo-pro.test'), '/'),
     'client_id' => env('LIGGO_ID_CLIENT_ID'),
     'client_secret' => env('LIGGO_ID_CLIENT_SECRET'),
     'product_id' => (int) env('LIGGO_ID_PRODUCT_ID', 1),
     // Valor esperado na claim iss do access token.
-    'issuer' => env('LIGGO_ID_ISSUER', 'http://apid.liggo-pro.test'),
+    'issuer' => env('LIGGO_ID_ISSUER', 'http://id-api.liggo-pro.test'),
 
     // Rota de início do produto: para onde a pessoa vai depois de entrar e o "voltar" das telas do pacote.
     'home_route' => 'home',
