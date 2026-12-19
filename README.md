@@ -7,7 +7,7 @@ Tudo o que um produto Liggo (Sendo, Voko, Emisio, Mono) faz com a API do Liggo I
 - Meu perfil: nome, troca de e-mail (o pedido, o reenvio e o cancelamento; o link de confirmação abre na gestão da conta do Liggo ID) e troca de senha;
 - conferência do access token pelo JWKS, escopos por tela (`liggo.scope`) e `authorize` nas ações sensíveis.
 
-As decisões estão no ADR 0010 do Sendo (`../../sendo/docs/adr/0010-liggo-id-num-pacote-comum.md`), que foi o primeiro produto.
+As decisões estão no ADR 0004 do Sendo (`../../sendo/web/docs/adr/0004-liggo-id-no-pacote-id-client.md`), que foi o primeiro produto.
 
 ## Requisitos do produto
 
@@ -24,7 +24,7 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
 
 2. `.env`: `LIGGO_ID_API_URL`, `LIGGO_ID_CLIENT_ID`, `LIGGO_ID_CLIENT_SECRET`, `LIGGO_ID_PRODUCT_ID` e `LIGGO_ID_ISSUER` (config `liggo-id`; `php artisan vendor:publish --tag=liggo-id-config` copia o arquivo, se precisar mudar o `home_route`).
 
-   Opcionais (ADR 0013 do Sendo):
+   Opcionais (ADR 0006 do Sendo):
    - `LIGGO_ID_ALLOW_HTTP_HOSTS`: em produção a API só vale por `https://`; aqui vão os hosts de rede privada que podem ficar em `http://` (ex.: `liggo-id-api.railway.internal`).
    - `LIGGO_ID_LEEWAY` (60): folga, em segundos, na conferência de `exp`, `nbf` e `iat` do token.
    - `LIGGO_ID_THROTTLE_LOGIN` (20), `LIGGO_ID_THROTTLE_FORGOT_PASSWORD` (5) e `LIGGO_ID_THROTTLE_PROFILE` (20): envios por minuto, por IP, nas rotas do pacote.
@@ -118,7 +118,7 @@ Identifique a pessoa pelo `sub` do token (e a conta pelo `account_id`), nunca pe
 
 ## O que fica no produto
 
-Marca, cor de destaque, fontes, favicon, título, o layout interno (menu, lateral), o tema claro/escuro (ADR 0009 do Sendo) e as telas do próprio produto. Ações sensíveis conferem o escopo na hora com `LiggoIdClient::authorize()`.
+Marca, cor de destaque, fontes, favicon, título, o layout interno (menu, lateral), o tema claro/escuro (ADR 0008 do Sendo) e as telas do próprio produto. Ações sensíveis conferem o escopo na hora com `LiggoIdClient::authorize()`.
 
 ## Testes do produto
 

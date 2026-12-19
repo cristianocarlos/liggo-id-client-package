@@ -12,7 +12,7 @@ use Liggo\IdClient\LoginStep;
 
 /**
  * Primeiro cadastro do 2FA: antes do QR code, o código de 6 dígitos que o Liggo ID mandou ao e-mail da pessoa
- * (ADR 0015 da API). Quem só tem a senha não consegue ligar o 2FA com outro aplicativo.
+ * (ADR 0007 da API). Quem só tem a senha não consegue ligar o 2FA com outro aplicativo.
  */
 class EmailVerificationController extends LoginStepController
 {
