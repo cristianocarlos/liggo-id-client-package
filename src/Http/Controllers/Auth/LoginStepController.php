@@ -23,12 +23,24 @@ abstract class LoginStepController
     ) {}
 
     /**
-     * Destino pelo status do passo: entra (authenticated) ou guarda o passo e abre a tela dele.
+     * Destino pelo status do passo: entra (authenticated) ou guarda o passo e abre a tela dele. Se o token do passo
+     * authenticated não passa na conferência, os tokens recebidos são encerrados na API e a pessoa volta ao login com o
+     * aviso.
      */
     protected function next(LoginStep $step): RedirectResponse
     {
         if ($step->isAuthenticated()) {
-            $this->session->signIn($step, $this->verifier->verify((string) ($step->tokens['access_token'] ?? '')));
+            $accessToken = (string) ($step->tokens['access_token'] ?? '');
+
+            try {
+                $token = $this->verifier->verify($accessToken);
+            } catch (LiggoIdException $exception) {
+                $this->client->logout($accessToken, (string) ($step->tokens['refresh_token'] ?? ''));
+
+                return $this->restart($exception->getMessage());
+            }
+
+            $this->session->signIn($step, $token);
 
             return redirect()->route(LiggoId::homeRoute());
         }

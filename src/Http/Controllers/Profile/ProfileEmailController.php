@@ -11,7 +11,8 @@ use Liggo\IdClient\LiggoIdException;
 use Liggo\IdClient\LiggoSession;
 
 /**
- * Meu perfil: troca do e-mail, confirmada pelo link que o Liggo ID manda ao novo endereço (aberto no produto).
+ * Meu perfil: troca do e-mail, confirmada pelo link que o Liggo ID manda ao novo endereço (aberto na gestão da conta do
+ * Liggo ID, não no produto).
  */
 class ProfileEmailController
 {

@@ -6,8 +6,8 @@ use Liggo\IdClient\LiggoSession;
 use Liggo\IdClient\VerifiedToken;
 
 /**
- * Prop compartilhada auth das telas: pessoa, conta, role e escopos do token conferido pelo liggo.auth
- * (null fora das telas com login). O HandleInertiaRequests do produto põe em share():
+ * Prop compartilhada auth das telas: pessoa, conta, role e escopos do token conferido pelo liggo.auth, que fica no
+ * container só durante a requisição (null fora das telas com login). O HandleInertiaRequests do produto põe em share():
  * 'auth' => fn (): ?array => app(SharedAuth::class)->toArray().
  */
 class SharedAuth

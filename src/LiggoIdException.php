@@ -12,7 +12,7 @@ use RuntimeException;
 class LiggoIdException extends RuntimeException
 {
     /**
-     * @param  string  $error  Código da recusa (campo error da API), ou unreachable.
+     * @param  string  $error  Código da recusa (campo error da API), unreachable ou unexpected_response.
      * @param  int  $status  Status HTTP da resposta.
      * @param  list<string>  $missingScopes  Escopos que faltaram, quando o authorize recusa.
      * @param  array<string, list<string>>  $errors  Erros de validação da API, por campo.
@@ -52,6 +52,15 @@ class LiggoIdException extends RuntimeException
     public function isTransient(): bool
     {
         return $this->error === 'unreachable' || $this->status === 429 || $this->status >= 500;
+    }
+
+    /**
+     * A API respondeu com sucesso, mas sem o corpo esperado (sem JSON, sem status): um proxy ou uma página de
+     * manutenção no caminho. Passageira (502): não diz nada sobre o login.
+     */
+    public static function unexpectedResponse(): self
+    {
+        return new self('O Liggo ID respondeu de um jeito inesperado. Tente de novo em instantes.', 'unexpected_response', 502);
     }
 
     /**

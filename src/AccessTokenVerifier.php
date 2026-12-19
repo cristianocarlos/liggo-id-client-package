@@ -35,12 +35,17 @@ class AccessTokenVerifier
      */
     public function verify(string $jwt): VerifiedToken
     {
+        LiggoId::ensureConfigured();
+
         $keys = $this->keys();
 
         if (! array_key_exists((string) $this->keyId($jwt), $keys)) {
             Cache::forget(self::CACHE_KEY);
             $keys = $this->keys();
         }
+
+        // A folga do firebase/php-jwt é global: a anterior volta no fim, para não mudar outras conferências do processo.
+        $previousLeeway = JWT::$leeway;
 
         try {
             // O JWT::decode só preenche o cabeçalho num stdClass já criado.
@@ -49,6 +54,8 @@ class AccessTokenVerifier
             $claims = JWT::decode($jwt, $keys, $headers);
         } catch (Throwable) {
             throw $this->invalid();
+        } finally {
+            JWT::$leeway = $previousLeeway;
         }
 
         if (($headers->typ ?? null) !== self::TYPE

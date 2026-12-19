@@ -22,14 +22,14 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
    composer require "liggo/id-client:*@dev"
    ```
 
-2. `.env`: `LIGGO_ID_API_URL`, `LIGGO_ID_CLIENT_ID`, `LIGGO_ID_CLIENT_SECRET`, `LIGGO_ID_PRODUCT_ID` e `LIGGO_ID_ISSUER` (config `liggo-id`; `php artisan vendor:publish --tag=liggo-id-config` copia o arquivo, se precisar mudar o `home_route`).
+2. `.env`: `LIGGO_ID_API_URL`, `LIGGO_ID_CLIENT_ID`, `LIGGO_ID_CLIENT_SECRET`, `LIGGO_ID_PRODUCT_ID` e `LIGGO_ID_ISSUER` (config `liggo-id`; `php artisan vendor:publish --tag=liggo-id-config` copia o arquivo, se precisar mudar o `home_route`). O `LIGGO_ID_PRODUCT_ID` não tem padrão: sem ele, sem o `client_id` ou sem o segredo, a primeira chamada à API (ou conferência de token) falha com a lista do que falta.
 
    Opcionais (ADR 0006 do Sendo):
    - `LIGGO_ID_ALLOW_HTTP_HOSTS`: em produção a API só vale por `https://`; aqui vão os hosts de rede privada que podem ficar em `http://` (ex.: `liggo-id-api.railway.internal`).
    - `LIGGO_ID_LEEWAY` (60): folga, em segundos, na conferência de `exp`, `nbf` e `iat` do token.
-   - `LIGGO_ID_THROTTLE_LOGIN` (20), `LIGGO_ID_THROTTLE_FORGOT_PASSWORD` (5) e `LIGGO_ID_THROTTLE_PROFILE` (20): envios por minuto, por IP, nas rotas do pacote.
+   - `LIGGO_ID_THROTTLE_LOGIN` (20), `LIGGO_ID_THROTTLE_FORGOT_PASSWORD` (5) e `LIGGO_ID_THROTTLE_PROFILE` (20): envios por minuto nas rotas do pacote, por IP e e-mail (login e "Esqueci minha senha") ou por IP e sessão (passos do login e Meu perfil), com um teto por IP de 10 vezes o valor.
 
-   O produto precisa de proxies confiáveis certos (o `user_ip` é o `$request->ip()`), sessão cifrada (`SESSION_ENCRYPT=true`) e, com mais de uma réplica, sessão e cache compartilhados (Redis): a renovação do login roda sob uma trava no cache.
+   O produto precisa de proxies confiáveis certos (o `user_ip` é o `$request->ip()`), sessão cifrada (`SESSION_ENCRYPT=true`) e, com mais de uma réplica, sessão e cache compartilhados (no banco ou no Redis): a renovação do login e a troca de senha rodam sob uma trava no cache, e o login renovado fica no cache, cifrado, pelo tempo de vida da sessão.
 
 3. `routes/web.php`:
 
@@ -63,12 +63,13 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
    import { configureLiggoId } from '@liggo-id/options';
    import { liggoIdPages } from '@liggo-id/pages';
 
-   const pages = { ...import.meta.glob('./pages/**/*.tsx', { eager: true }), ...liggoIdPages };
+   // Sem eager: cada tela é um pedaço do build, baixado quando abre (o liggoIdPages também é sem eager).
+   const pages = { ...import.meta.glob('./pages/**/*.tsx'), ...liggoIdPages };
 
    configureLiggoId({ productName: 'Voko', profileAvatar: (name) => <Avatar name={name} /> });
 
    createInertiaApp({
-       resolve: (name) => pages[`./pages/${name}.tsx`] as never,
+       resolve: (name) => pages[`./pages/${name}.tsx`]() as never,
        layout: (name) => (name.startsWith('liggo-id/auth/') ? AuthLayout : AppLayout),
        // ...
    });
@@ -112,6 +113,13 @@ O produto não pode criar rotas com estes endereços (as dele, carregadas depois
 | `POST/DELETE /profile/email`, `POST /profile/email/resend` | `liggo-id.profile.email.*` | troca de e-mail |
 | `POST /logout` | `liggo-id.logout` | sair |
 
+## Quando a API falha
+
+- Recusa do login (refresh recusado, token inválido): o `liggo.auth` tira a pessoa do login e volta à tela de login com o aviso.
+- Falha passageira (API fora do ar, 429, 5xx, resposta de sucesso sem o corpo esperado): segue com o token atual enquanto ele valer; sem token válido para seguir (ou sem o JWKS para conferi-lo), responde 503 com o aviso, sem tirar a pessoa do login.
+- Falhas de conexão ficam no log (`warning`) com o endereço e se a conexão chegou a ser aberta, nunca com o corpo (tokens e senhas).
+- O `VerifiedToken` fica no container só durante a requisição.
+
 ## Identidade da pessoa
 
 Identifique a pessoa pelo `sub` do token (e a conta pelo `account_id`), nunca pelo `email`: o e-mail pode mudar pelo Meu perfil, e o `email` do token só muda no próximo refresh (até 15 minutos).
@@ -136,7 +144,7 @@ trait FakeSendo
 }
 ```
 
-O trait sobe a API de mentira em `http://apid.test` (JWKS, tokens assinados com um par RSA de teste, `Http::fake`). O `phpunit.xml` do produto põe `LIGGO_ID_API_URL` e `LIGGO_ID_ISSUER` em `http://apid.test` e `LIGGO_ID_PRODUCT_ID` em `1`.
+O trait sobe a API de mentira em `http://apid.test` (JWKS, tokens assinados com um par RSA de teste, `Http::fake`). O `phpunit.xml` do produto põe `LIGGO_ID_API_URL` e `LIGGO_ID_ISSUER` em `http://apid.test`, `LIGGO_ID_PRODUCT_ID` em `1` e um valor qualquer em `LIGGO_ID_CLIENT_ID` e `LIGGO_ID_CLIENT_SECRET` (sem eles, o pacote falha com o que falta).
 
 ## Estrutura
 

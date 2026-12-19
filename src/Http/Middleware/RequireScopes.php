@@ -10,7 +10,8 @@ use Liggo\IdClient\VerifiedToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * liggo.scope:a,b — exige todos os escopos no token conferido pelo liggo.auth. Faltando algum: 403 com a página de erro.
+ * liggo.scope:a,b — exige todos os escopos no token conferido pelo liggo.auth (no container só durante a requisição).
+ * Faltando algum: 403 com a página de erro.
  */
 class RequireScopes
 {

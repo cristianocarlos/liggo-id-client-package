@@ -15,9 +15,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * liggo.auth: exige o login no Liggo ID. Renova o access token a menos de 60 s do vencimento,
- * confere o token e deixa o VerifiedToken no container para os escopos e os dados compartilhados.
+ * confere o token e deixa o VerifiedToken no container para os escopos e os dados compartilhados, só durante a
+ * requisição (sai do container no fim, para não passar a outra requisição num processo que atende várias).
  * Refresh recusado ou token inválido: sai e volta ao login com o aviso. Falha passageira da API na renovação
- * (fora do ar, 429, 5xx): segue com o token atual enquanto ele valer.
+ * (fora do ar, 429, 5xx): segue com o token atual enquanto ele valer; sem token válido para seguir (ou sem o JWKS
+ * para conferi-lo), responde 503 com o aviso, sem tirar a pessoa do login.
  * Em HTTPS, o histórico do navegador das telas logadas fica cifrado (some ao sair; o "voltar" não mostra os dados).
  */
 class EnsureLiggoLogin
@@ -43,9 +45,9 @@ class EnsureLiggoLogin
                 $accessToken = $this->refresh($request) ?? $accessToken;
             }
 
-            app()->instance(VerifiedToken::class, $this->verifier->verify($accessToken));
+            $token = $this->verifier->verify($accessToken);
         } catch (LiggoIdException $exception) {
-            return $this->signOut($exception);
+            return $exception->isTransient() ? $this->unavailable($exception) : $this->signOut($exception);
         }
 
         // O navegador só cifra em contexto seguro (HTTPS); no desenvolvimento em http://, segue sem cifrar.
@@ -53,7 +55,13 @@ class EnsureLiggoLogin
             Inertia::encryptHistory();
         }
 
-        return $next($request);
+        app()->instance(VerifiedToken::class, $token);
+
+        try {
+            return $next($request);
+        } finally {
+            app()->forgetInstance(VerifiedToken::class);
+        }
     }
 
     private function isAboutToExpire(): bool
@@ -80,6 +88,14 @@ class EnsureLiggoLogin
         }
 
         return $this->session->accessToken();
+    }
+
+    /**
+     * Falha passageira sem token válido para seguir: 503 com o aviso, e a pessoa continua no login para tentar de novo.
+     */
+    private function unavailable(LiggoIdException $exception): Response
+    {
+        return response($exception->getMessage(), 503, ['Retry-After' => '30', 'Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
     private function signOut(LiggoIdException $exception): RedirectResponse

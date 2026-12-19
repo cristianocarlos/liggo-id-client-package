@@ -2,20 +2,28 @@
 
 namespace Liggo\IdClient;
 
+use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
  * Chamadas à API do Liggo ID. Os passos do login, o refresh e o "Esqueci minha senha" vão com as credenciais do
  * produto (Basic) e o IP da pessoa (user_ip); me e logout, com o access token (Bearer); authorize e
  * o Meu perfil, com o Bearer e as credenciais do produto no corpo.
- * Recusas da API e falhas de conexão viram LiggoIdException (com os erros por campo, se a API validou).
+ * Recusas da API e falhas de conexão viram LiggoIdException (com os erros por campo, se a API validou). Resposta de
+ * sucesso sem o corpo esperado (sem JSON, sem status) vira LiggoIdException passageira (unexpected_response, 502), não
+ * recusa do login.
  */
 class LiggoIdClient
 {
+    /** Espera máxima para abrir a conexão: sem conexão, a API certamente não recebeu o pedido. */
+    private const CONNECT_TIMEOUT_SECONDS = 5;
+
+    /** Espera máxima do pedido inteiro, com a conexão. */
     private const TIMEOUT_SECONDS = 10;
 
     /**
@@ -107,14 +115,14 @@ class LiggoIdClient
      */
     public function authorize(string $accessToken, array $scopes): void
     {
-        $this->send(fn (): Response => $this->http()
+        $this->send(fn (): Response => $this->http(withCredentials: true)
             ->withToken($accessToken)
             ->post('v1/auth/authorize', [
                 'client_id' => config('liggo-id.client_id'),
                 'client_secret' => config('liggo-id.client_secret'),
                 'scopes' => $scopes,
                 'match' => 'all',
-            ]));
+            ]), 'v1/auth/authorize');
     }
 
     /**
@@ -124,7 +132,7 @@ class LiggoIdClient
      */
     public function me(string $accessToken): array
     {
-        $response = $this->send(fn (): Response => $this->http()->withToken($accessToken)->get('v1/auth/me'));
+        $response = $this->send(fn (): Response => $this->http()->withToken($accessToken)->get('v1/auth/me'), 'v1/auth/me');
         $pending = $response->json('pending_email');
 
         return [
@@ -151,13 +159,13 @@ class LiggoIdClient
      */
     public function changePassword(string $accessToken, string $refreshToken, string $currentPassword, string $password, string $passwordConfirmation, string $userIp): LoginStep
     {
-        return LoginStep::fromResponse((array) $this->asPerson('put', 'v1/auth/profile/password', $accessToken, [
+        return $this->loginStep($this->asPerson('put', 'v1/auth/profile/password', $accessToken, [
             'current_password' => $currentPassword,
             'password' => $password,
             'password_confirmation' => $passwordConfirmation,
             'refresh_token' => $refreshToken,
             'user_ip' => $userIp,
-        ])->json());
+        ]));
     }
 
     /**
@@ -212,7 +220,9 @@ class LiggoIdClient
      */
     public function jwks(): array
     {
-        return $this->send(fn (): Response => $this->http()->get('.well-known/jwks.json'))->json() ?? [];
+        $jwks = $this->send(fn (): Response => $this->http()->get('.well-known/jwks.json'), '.well-known/jwks.json')->json();
+
+        return is_array($jwks) ? $jwks : [];
     }
 
     /**
@@ -222,7 +232,22 @@ class LiggoIdClient
      */
     private function step(string $path, array $payload): LoginStep
     {
-        return LoginStep::fromResponse((array) $this->asProduct($path, $payload)->json());
+        return $this->loginStep($this->asProduct($path, $payload));
+    }
+
+    /**
+     * Passo a partir de uma resposta de sucesso. Sem JSON ou sem status, a resposta não diz nada sobre o login (proxy,
+     * página de manutenção): falha passageira, para a renovação não deslogar a pessoa.
+     */
+    private function loginStep(Response $response): LoginStep
+    {
+        $body = $response->json();
+
+        if (! is_array($body) || ! is_string($body['status'] ?? null) || $body['status'] === '') {
+            throw LiggoIdException::unexpectedResponse();
+        }
+
+        return LoginStep::fromResponse($body);
     }
 
     /**
@@ -232,9 +257,9 @@ class LiggoIdClient
      */
     private function asProduct(string $path, array $payload): Response
     {
-        return $this->send(fn (): Response => $this->http()
+        return $this->send(fn (): Response => $this->http(withCredentials: true)
             ->withBasicAuth((string) config('liggo-id.client_id'), (string) config('liggo-id.client_secret'))
-            ->post($path, $payload));
+            ->post($path, $payload), $path);
     }
 
     /**
@@ -245,25 +270,37 @@ class LiggoIdClient
      */
     private function asPerson(string $method, string $path, string $accessToken, array $payload): Response
     {
-        return $this->send(fn (): Response => $this->http()
+        return $this->send(fn (): Response => $this->http(withCredentials: true)
             ->withToken($accessToken)
             ->send(strtoupper($method), $path, ['json' => [
                 'client_id' => config('liggo-id.client_id'),
                 'client_secret' => config('liggo-id.client_secret'),
                 ...$payload,
-            ]]));
+            ]]), $path);
     }
 
     /**
-     * Faz a chamada e transforma recusa ou falha de conexão em LiggoIdException.
+     * Faz a chamada e transforma recusa ou falha de conexão em LiggoIdException. A falha de conexão fica no log, com o
+     * endereço e se a conexão chegou a ser aberta (sem o corpo, que leva tokens e senhas): no refresh e na troca de
+     * senha, a API pode ter girado o refresh token sem a resposta chegar, e a próxima renovação seria recusada.
      *
      * @param  callable(): Response  $call
      */
-    private function send(callable $call): Response
+    private function send(callable $call, string $path): Response
     {
         try {
             $response = $call();
-        } catch (ConnectionException) {
+        } catch (ConnectionException $exception) {
+            $connected = ! $exception->getPrevious() instanceof ConnectException;
+
+            Log::warning($connected
+                ? 'Liggo ID sem resposta depois de receber o pedido: a API pode ter processado o pedido.'
+                : 'Liggo ID inalcançável: o pedido não chegou à API.', [
+                    'path' => $path,
+                    'connected' => $connected,
+                    'error' => $exception->getMessage(),
+                ]);
+
             throw LiggoIdException::unreachable();
         }
 
@@ -302,13 +339,22 @@ class LiggoIdClient
         return $fields;
     }
 
-    private function http(): PendingRequest
+    /**
+     * Pedido à API, com os prazos de conexão e de resposta separados. Com as credenciais do produto, confere antes que
+     * elas estão configuradas.
+     */
+    private function http(bool $withCredentials = false): PendingRequest
     {
         $this->ensureSecureApiUrl();
+
+        if ($withCredentials) {
+            LiggoId::ensureConfigured();
+        }
 
         return Http::baseUrl((string) config('liggo-id.api_url'))
             ->acceptJson()
             ->asJson()
+            ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
             ->timeout(self::TIMEOUT_SECONDS);
     }
 

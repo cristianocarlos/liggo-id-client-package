@@ -18,7 +18,9 @@ return [
     'api_url' => rtrim((string) env('LIGGO_ID_API_URL', 'http://id-api.liggo-pro.test'), '/'),
     'client_id' => env('LIGGO_ID_CLIENT_ID'),
     'client_secret' => env('LIGGO_ID_CLIENT_SECRET'),
-    'product_id' => (int) env('LIGGO_ID_PRODUCT_ID', 1),
+    // Sem padrão: um produto com o id de outro aceitaria os tokens do outro. Vazio, a primeira chamada falha com o
+    // que falta (LiggoId::ensureConfigured).
+    'product_id' => env('LIGGO_ID_PRODUCT_ID') === null || env('LIGGO_ID_PRODUCT_ID') === '' ? null : (int) env('LIGGO_ID_PRODUCT_ID'),
     // Valor esperado na claim iss do access token.
     'issuer' => env('LIGGO_ID_ISSUER', 'http://id-api.liggo-pro.test'),
 
@@ -33,8 +35,9 @@ return [
     // Folga, em segundos, na conferência de exp, nbf e iat do access token, para relógios um pouco fora de hora.
     'leeway' => (int) env('LIGGO_ID_LEEWAY', 60),
 
-    // Envios por minuto, por IP de quem acessa, nas rotas do pacote (login e seus passos, "Esqueci minha senha" e
-    // Meu perfil). Protegem a cota do produto na API (600 por minuto para todos) de um script só.
+    // Envios por minuto nas rotas do pacote, por IP e e-mail (login e "Esqueci minha senha") ou por IP e sessão (passos
+    // do login e Meu perfil): muita gente atrás do mesmo IP (NAT de uma empresa) não divide o limite. Cada IP tem
+    // ainda um teto de 10 vezes o valor, que protege a cota do produto na API (600 por minuto para todos) de um script.
     'throttle' => [
         'login' => (int) env('LIGGO_ID_THROTTLE_LOGIN', 20),
         'forgot_password' => (int) env('LIGGO_ID_THROTTLE_FORGOT_PASSWORD', 5),
