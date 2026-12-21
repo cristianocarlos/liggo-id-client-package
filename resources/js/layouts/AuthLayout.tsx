@@ -9,7 +9,7 @@ export default function AuthLayout({ brand, children }: { brand: ReactNode; chil
     return (
         <div className="grid min-h-dvh place-items-center bg-soft px-4 py-10">
             <main className="w-full max-w-[440px] rounded-2xl bg-bg px-6 py-8 shadow-[0_30px_70px_-30px_#1a0a1f40] sm:px-9">
-                <div className="mb-7 flex items-center gap-2.5 text-[18px] font-bold tracking-[-0.02em] text-ink">{brand}</div>
+                <div className="mb-7 flex items-center gap-2 text-[18px] font-bold tracking-[-0.02em] text-ink">{brand}</div>
                 <FlashNotice />
                 {children}
             </main>

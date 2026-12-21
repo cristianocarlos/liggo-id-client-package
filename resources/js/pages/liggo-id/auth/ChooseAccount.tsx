@@ -21,7 +21,7 @@ export default function ChooseAccount({ accounts }: { accounts: AccountOption[] 
                 Você administra mais de uma conta. Será necessário sair e fazer o login novamente caso queira trocar.
             </AuthHeading>
 
-            <ul className="grid gap-2.5">
+            <ul className="grid gap-2">
                 {accounts.map((account) => (
                     <li key={account.id}>
                         <button

@@ -11,7 +11,7 @@ As decisões estão no ADR 0004 do Sendo (`../../sendo/web/docs/adr/0004-liggo-i
 
 ## Requisitos do produto
 
-Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o alias `@` para `resources/js`), como o Sendo.
+Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o alias `@` para `resources/js`), como o Sendo. Espaçamentos no grid de 4px, abaixo de 8px livre (ADR 0024 do Sendo e 0027 do Liggo ID).
 
 ## Instalar num produto
 

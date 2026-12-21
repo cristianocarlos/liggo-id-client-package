@@ -158,7 +158,7 @@ function Email({ email, pending }: { email: string; pending: PendingEmail | null
             description="É com ele que você entra. O novo e-mail só passa a valer depois que você abrir o link que enviamos para ele."
         >
             {pending ? (
-                <div role="status" className="rounded-lg bg-tint px-4 py-3.5 text-[14px]">
+                <div role="status" className="rounded-lg bg-tint px-4 py-4 text-[14px]">
                     {isExpired(pending.expires_at) ? (
                         <p className="[overflow-wrap:anywhere]">
                             O link para <strong className="font-semibold">{pending.email}</strong> venceu sem ser aberto. Reenvie para receber outro,
