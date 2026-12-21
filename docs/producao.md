@@ -5,7 +5,7 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 ## Pendências antes do deploy
 
 ### Consumo dos produtos por pacote (21/12/2026)
-- [ ] Fazer o commit das mudanças ainda fora do git: `reportUsage()` e `usage()` no `LiggoIdClient`, `fakeUsage()` e `fakeUsageReports()` no `FakeLiggoId` e a seção "Consumo dos produtos por pacote" do README (`git status`).
+- [x] Fazer o commit das mudanças ainda fora do git: `reportUsage()` e `usage()` no `LiggoIdClient`, `fakeUsage()` e `fakeUsageReports()` no `FakeLiggoId` e a seção "Consumo dos produtos por pacote" do README (`git status`).
 - [ ] Publicar uma tag com essas mudanças; o produto que as usa (o Sendo, com `sendo:report-lead-usage` e o consumo na tela) precisa dessa versão do pacote ou de uma posterior.
 
 ### Versão do pacote nos produtos (revisão de segurança, 13/12/2026)
