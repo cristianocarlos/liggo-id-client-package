@@ -3,6 +3,7 @@
 namespace Liggo\IdClient\Testing;
 
 use Firebase\JWT\JWT;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Liggo\IdClient\LiggoSession;
@@ -14,6 +15,13 @@ use Liggo\IdClient\LiggoSession;
  */
 trait FakeLiggoId
 {
+    /**
+     * Chaves de integração aceitas pelo /v1/integration/verify de mentira (fakeIntegrationKey), por "client_id:segredo".
+     *
+     * @var array<string, array{id: int, name: string}>
+     */
+    private array $fakeIntegrationKeys = [];
+
     /** Par RSA gerado uma vez por processo (gerar é lento). */
     private static ?string $fakeLiggoIdPrivateKey = null;
 
@@ -151,6 +159,32 @@ trait FakeLiggoId
     protected function validationErrorBody(array $errors): array
     {
         return ['message' => (string) (array_values($errors)[0][0] ?? 'Os dados enviados são inválidos.'), 'errors' => $errors];
+    }
+
+    /**
+     * Uma chave de integração da conta que o /v1/integration/verify de mentira aceita: devolve o client_id e o segredo
+     * (no formato do Liggo ID). Outras chaves recebem 401 invalid_integration_key. Pode ser chamado mais de uma vez,
+     * para chaves de contas diferentes.
+     *
+     * @return array{client_id: string, client_secret: string}
+     */
+    protected function fakeIntegrationKey(int $accountId = 1, string $accountName = 'Horizonte Telecom'): array
+    {
+        $key = [
+            'client_id' => 'lgc_'.bin2hex(random_bytes(16)),
+            'client_secret' => 'lgcs_'.rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '='),
+        ];
+        $this->fakeIntegrationKeys[$key['client_id'].':'.$key['client_secret']] = ['id' => $accountId, 'name' => $accountName];
+
+        Http::fake(['http://apid.test/v1/integration/verify' => function (Request $request) {
+            $account = $this->fakeIntegrationKeys[$request['account_client_id'].':'.$request['account_client_secret']] ?? null;
+
+            return $account === null
+                ? Http::response(['message' => 'Chave de integração inválida ou revogada, de outro produto, ou de uma conta que não contrata o produto.', 'error' => 'invalid_integration_key'], 401)
+                : Http::response(['account' => $account]);
+        }]);
+
+        return $key;
     }
 
     /**

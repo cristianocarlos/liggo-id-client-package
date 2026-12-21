@@ -128,6 +128,18 @@ Identifique a pessoa pelo `sub` do token (e a conta pelo `account_id`), nunca pe
 
 Marca, cor de destaque, fontes, favicon, título, o layout interno (menu, lateral), o tema claro/escuro (ADR 0008 do Sendo) e as telas do próprio produto. Ações sensíveis conferem o escopo na hora com `LiggoIdClient::authorize()`.
 
+## API do produto chamada pelo cliente
+
+Quando o sistema do cliente chama a API de um produto (ex.: a Sendo API), ele se identifica com a **chave de integração da conta** naquele produto (`lgc_…` e `lgcs_…`), que o gestor gera na tela Produtos da gestão da conta (ADR 0018 do /web). A API do produto pergunta ao Liggo ID de que conta ela é:
+
+```php
+$account = app(\Liggo\IdClient\LiggoIdClient::class)->verifyIntegrationKey($clientId, $clientSecret);   // ['id' => 1, 'name' => '…']
+```
+
+Só vale para o próprio produto (o das credenciais `LIGGO_ID_CLIENT_*`), com a conta contratando e não suspensa; senão, `LiggoIdException` com `error = invalid_integration_key` (401). Falha passageira (`isTransient()`): o Liggo ID não respondeu. A API do produto pode guardar o resultado por pouco tempo, para não perguntar a cada chamada. Nos testes, `fakeIntegrationKey($accountId, $accountName)` do `FakeLiggoId` devolve uma chave que a API de mentira aceita.
+
+Uma API só de backend usa só o `LiggoIdClient` e o `FakeLiggoId`: sem `LiggoId::routes()`, sem as telas e sem o Vite.
+
 ## Testes do produto
 
 ```php

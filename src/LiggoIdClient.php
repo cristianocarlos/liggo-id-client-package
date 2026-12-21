@@ -109,6 +109,29 @@ class LiggoIdClient
     }
 
     /**
+     * De que conta é a chave de integração que o sistema do cliente mandou à API do produto (ADR 0013 da API do Liggo
+     * ID): só vale para este produto, com a conta contratando e não suspensa. Recusa (invalid_integration_key, 401) ou
+     * falha viram LiggoIdException.
+     *
+     * @return array{id: int, name: string}
+     */
+    public function verifyIntegrationKey(string $clientId, string $clientSecret): array
+    {
+        $response = $this->asProduct('v1/integration/verify', [
+            'account_client_id' => $clientId,
+            'account_client_secret' => $clientSecret,
+        ]);
+
+        $id = $response->json('account.id');
+
+        if (! is_int($id)) {
+            throw LiggoIdException::unexpectedResponse();
+        }
+
+        return ['id' => $id, 'name' => (string) $response->json('account.name', '')];
+    }
+
+    /**
      * Confere na hora se o token ainda tem todos os escopos pedidos. Lança LiggoIdException se recusar.
      *
      * @param  list<string>  $scopes
