@@ -91,7 +91,7 @@ export function passwordStrength(password: string, personalWords: string[] = [])
     return { requirements, level };
 }
 
-/** Partes do nome e do e-mail com 3 letras ou mais: "ana.ribeiro@liggo.com.br" vira ana, ribeiro, liggo… */
+/** Partes do nome e do e-mail com 3 letras ou mais: "ana.ribeiro@liggo.pro" vira ana, ribeiro, liggo… */
 function splitPersonalWord(value: string): string[] {
     return value
         .toLowerCase()
