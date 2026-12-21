@@ -2,7 +2,6 @@
 
 namespace Liggo\IdClient;
 
-use Carbon\CarbonInterface;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -14,8 +13,8 @@ use RuntimeException;
 /**
  * Chamadas à API do Liggo ID. Os passos do login, o refresh e o "Esqueci minha senha" vão com as credenciais do
  * produto (Basic) e o IP da pessoa (user_ip); me e logout, com o access token (Bearer); authorize e
- * o Meu perfil, com o Bearer e as credenciais do produto no corpo. A chave de integração e o consumo dos produtos por
- * pacote vão só com as credenciais do produto.
+ * o Meu perfil, com o Bearer e as credenciais do produto no corpo. A chave de integração vai só com as credenciais do
+ * produto.
  * Recusas da API e falhas de conexão viram LiggoIdException (com os erros por campo, se a API validou). Resposta de
  * sucesso sem o corpo esperado (sem JSON, sem status) vira LiggoIdException passageira (unexpected_response, 502), não
  * recusa do login.
@@ -131,51 +130,6 @@ class LiggoIdClient
         }
 
         return ['id' => $id, 'name' => (string) $response->json('account.name', '')];
-    }
-
-    /**
-     * Informa consumo da conta num produto vendido por pacote (ADR 0014 da API do Liggo ID): quantity unidades
-     * consumidas em used_at. A referência é do produto e única nele: o mesmo lançamento mandado de novo (depois de uma
-     * resposta que não chegou) não soma duas vezes. Conta que não contrata o produto por pacote (not_contracted, 404),
-     * referência usada em outro lançamento (reference_conflict, 409) ou falha viram LiggoIdException.
-     */
-    public function reportUsage(int $accountId, int $quantity, CarbonInterface $usedAt, string $reference): void
-    {
-        $this->asProduct('v1/usage', [
-            'account_id' => $accountId,
-            'quantity' => $quantity,
-            'used_at' => $usedAt->toIso8601String(),
-            'reference' => $reference,
-        ]);
-    }
-
-    /**
-     * Consumo da conta no mês atual (fuso de São Paulo) do produto vendido por pacote: o mês (AAAA-MM), a unidade
-     * (lead, message, issuance), o pacote contratado, o total informado e o que passou do pacote. Conta que não
-     * contrata o produto por pacote (not_contracted, 404) ou falha viram LiggoIdException.
-     *
-     * @return array{month: string, unit: string, quota: int, used: int, overage: int}
-     */
-    public function usage(int $accountId): array
-    {
-        $path = 'v1/usage';
-        $response = $this->send(fn (): Response => $this->http(withCredentials: true)
-            ->withBasicAuth((string) config('liggo-id.client_id'), (string) config('liggo-id.client_secret'))
-            ->get($path, ['account_id' => $accountId]), $path);
-
-        $usage = $response->json('usage');
-
-        if (! is_array($usage) || ! is_int($usage['quota'] ?? null) || ! is_int($usage['used'] ?? null) || ! is_string($usage['month'] ?? null)) {
-            throw LiggoIdException::unexpectedResponse();
-        }
-
-        return [
-            'month' => $usage['month'],
-            'unit' => (string) ($usage['unit'] ?? ''),
-            'quota' => $usage['quota'],
-            'used' => $usage['used'],
-            'overage' => (int) ($usage['overage'] ?? max($usage['used'] - $usage['quota'], 0)),
-        ];
     }
 
     /**

@@ -4,10 +4,6 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 
 ## Pendências antes do deploy
 
-### Consumo dos produtos por pacote (21/12/2026)
-- [x] Fazer o commit das mudanças ainda fora do git: `reportUsage()` e `usage()` no `LiggoIdClient`, `fakeUsage()` e `fakeUsageReports()` no `FakeLiggoId` e a seção "Consumo dos produtos por pacote" do README (`git status`).
-- [ ] Publicar uma tag com essas mudanças; o produto que as usa (o Sendo, com `sendo:report-lead-usage` e o consumo na tela) precisa dessa versão do pacote ou de uma posterior.
-
 ### Versão do pacote nos produtos (revisão de segurança, 13/12/2026)
 - [ ] Fixar no `composer.json` de cada produto uma tag ou um commit do pacote no lugar de `"liggo/id-client": "*@dev"` (item 7c de `sendo/web/docs/seguranca-do-acesso.md`). O repositório ainda não tem nenhuma tag.
 
@@ -45,7 +41,7 @@ As que os produtos configuram para o pacote (config `liggo-id`).
 Nenhum no pacote (sem migrations). O produto precisa de cache compartilhado entre as réplicas (banco ou Redis): a renovação do login e a troca de senha rodam sob trava no cache, e o login renovado fica no cache, cifrado.
 
 ## Processos (agendador, filas, workers)
-Nenhum no pacote. O `reportUsage()` não é chamado no caminho de uma ação da pessoa: o produto junta os lançamentos e manda por um agendador (no Sendo, `sendo:report-lead-usage`).
+Nenhum no pacote.
 
 ## Cuidados permanentes em produção
 - Proxies confiáveis certos no produto: o `user_ip` mandado à API é o `$request->ip()`; com o IP do proxy, qualquer um bloqueia o login de outra pessoa.
@@ -58,7 +54,7 @@ Nenhum no pacote. O `reportUsage()` não é chamado no caminho de uma ação da 
 - A cada mudança que um produto use: nova tag do pacote e a versão fixada no produto.
 
 ## Referências
-- `README.md` deste pacote (instalação, variáveis, endereços reservados, consumo).
+- `README.md` deste pacote (instalação, variáveis, endereços reservados).
 - `config/liggo-id.php`.
 - `src/LiggoIdClient.php` (`ensureSecureApiUrl`, timeouts).
 - `../../sendo/web/docs/seguranca-do-acesso.md` (itens 1, 4, 5 e 7c).

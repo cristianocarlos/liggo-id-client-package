@@ -138,18 +138,6 @@ $account = app(\Liggo\IdClient\LiggoIdClient::class)->verifyIntegrationKey($clie
 
 Só vale para o próprio produto (o das credenciais `LIGGO_ID_CLIENT_*`), com a conta contratando e não suspensa; senão, `LiggoIdException` com `error = invalid_integration_key` (401). Falha passageira (`isTransient()`): o Liggo ID não respondeu. A API do produto pode guardar o resultado por pouco tempo, para não perguntar a cada chamada. Nos testes, `fakeIntegrationKey($accountId, $accountName)` do `FakeLiggoId` devolve uma chave que a API de mentira aceita.
 
-## Consumo dos produtos por pacote
-
-Produto vendido por pacote (Sendo, Voko, Emisio; ADR 0016 do /web) informa o consumo e lê a situação do mês com as credenciais do produto (ADR 0014 da API):
-
-```php
-$client = app(\Liggo\IdClient\LiggoIdClient::class);
-$client->reportUsage($accountId, 120, $usedAt, 'sendo:9f1c…');   // soma 120 no mês de $usedAt
-$client->usage($accountId);   // ['month' => '2026-12', 'unit' => 'lead', 'quota' => 20000, 'used' => 18700, 'overage' => 0]
-```
-
-O Liggo ID só soma: o que conta como uma unidade (ex.: lead único no mês) é do produto. A referência é única no produto e torna o lançamento idempotente: mande de novo a mesma depois de uma resposta que não chegou. Conta que não contrata por pacote: `LiggoIdException` com `error = not_contracted` (404); referência usada em outro lançamento: `reference_conflict` (409). Nunca chame no caminho de uma ação da pessoa: junte os lançamentos e mande por um agendador. Nos testes, `fakeUsage($quota, $used, $unit, $failure)` (chamado de novo, só troca as respostas; pode ficar no `setUp` do TestCase) e `fakeUsageReports()`.
-
 Uma API só de backend usa só o `LiggoIdClient` e o `FakeLiggoId`: sem `LiggoId::routes()`, sem as telas e sem o Vite.
 
 ## Testes do produto
