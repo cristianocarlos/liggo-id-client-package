@@ -22,7 +22,7 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
    composer require "liggo/id-client:*@dev"
    ```
 
-2. `.env`: `LIGGO_ID_API_URL`, `LIGGO_ID_CLIENT_ID`, `LIGGO_ID_CLIENT_SECRET`, `LIGGO_ID_PRODUCT_ID` e `LIGGO_ID_ISSUER` (config `liggo-id`; `php artisan vendor:publish --tag=liggo-id-config` copia o arquivo, se precisar mudar o `home_route`). O `LIGGO_ID_PRODUCT_ID` não tem padrão: sem ele, sem o `client_id` ou sem o segredo, a primeira chamada à API (ou conferência de token) falha com a lista do que falta.
+2. `.env`: `LIGGO_ID_API_URL`, `LIGGO_ID_CLIENT_ID`, `LIGGO_ID_CLIENT_SECRET`, `LIGGO_ID_PRODUCT_ID` e `LIGGO_ID_ISSUER` (config `liggo-id`; `php artisan vendor:publish --tag=liggo-id-config` copia o arquivo, se precisar mudar o `home_route`). O `LIGGO_ID_PRODUCT_ID` não tem padrão: sem ele, sem o `client_id` ou sem o segredo, a primeira chamada à API (ou conferência de token) falha com a lista do que falta. Em produção, o `LIGGO_ID_ISSUER` precisa ser o endereço público da API em `https://` (ex.: `https://id-api.liggo.pro`): fora disso, a conferência de token falha dizendo qual variável corrigir.
 
    Opcionais (ADR 0006 do Sendo):
    - `LIGGO_ID_ALLOW_HTTP_HOSTS`: em produção a API só vale por `https://`; aqui vão os hosts de rede privada que podem ficar em `http://` (ex.: `liggo-id-api.railway.internal`).
@@ -138,6 +138,18 @@ $account = app(\Liggo\IdClient\LiggoIdClient::class)->verifyIntegrationKey($clie
 
 Só vale para o próprio produto (o das credenciais `LIGGO_ID_CLIENT_*`), com a conta contratando e não suspensa; senão, `LiggoIdException` com `error = invalid_integration_key` (401). Falha passageira (`isTransient()`): o Liggo ID não respondeu. A API do produto pode guardar o resultado por pouco tempo, para não perguntar a cada chamada. Nos testes, `fakeIntegrationKey($accountId, $accountName)` do `FakeLiggoId` devolve uma chave que a API de mentira aceita.
 
+## Consumo dos produtos por pacote
+
+Produto vendido por pacote (Sendo, Voko, Emisio; ADR 0016 do /web) informa o consumo e lê a situação do mês com as credenciais do produto (ADR 0014 da API):
+
+```php
+$client = app(\Liggo\IdClient\LiggoIdClient::class);
+$client->reportUsage($accountId, 120, $usedAt, 'sendo:9f1c…');   // soma 120 no mês de $usedAt
+$client->usage($accountId);   // ['month' => '2026-12', 'unit' => 'lead', 'quota' => 20000, 'used' => 18700, 'overage' => 0]
+```
+
+O Liggo ID só soma: o que conta como uma unidade (ex.: lead único no mês) é do produto. A referência é única no produto e torna o lançamento idempotente: mande de novo a mesma depois de uma resposta que não chegou. Conta que não contrata por pacote: `LiggoIdException` com `error = not_contracted` (404); referência usada em outro lançamento: `reference_conflict` (409). Nunca chame no caminho de uma ação da pessoa: junte os lançamentos e mande por um agendador. Nos testes, `fakeUsage($quota, $used, $unit, $failure)` (chamado de novo, só troca as respostas; pode ficar no `setUp` do TestCase) e `fakeUsageReports()`.
+
 Uma API só de backend usa só o `LiggoIdClient` e o `FakeLiggoId`: sem `LiggoId::routes()`, sem as telas e sem o Vite.
 
 ## Testes do produto
@@ -156,7 +168,11 @@ trait FakeSendo
 }
 ```
 
-O trait sobe a API de mentira em `http://apid.test` (JWKS, tokens assinados com um par RSA de teste, `Http::fake`). O `phpunit.xml` do produto põe `LIGGO_ID_API_URL` e `LIGGO_ID_ISSUER` em `http://apid.test`, `LIGGO_ID_PRODUCT_ID` em `1` e um valor qualquer em `LIGGO_ID_CLIENT_ID` e `LIGGO_ID_CLIENT_SECRET` (sem eles, o pacote falha com o que falta).
+O trait sobe a API de mentira em `http://id-api.liggo-pro.test` (JWKS, tokens assinados com um par RSA de teste, `Http::fake`). O `phpunit.xml` do produto põe `LIGGO_ID_API_URL` e `LIGGO_ID_ISSUER` em `http://id-api.liggo-pro.test`, `LIGGO_ID_PRODUCT_ID` em `1` e um valor qualquer em `LIGGO_ID_CLIENT_ID` e `LIGGO_ID_CLIENT_SECRET` (sem eles, o pacote falha com o que falta).
+
+## Produção
+
+Tudo o que falta para levar o pacote a produção (commit e tag, versão fixada e `vcs` nos produtos, variáveis) fica em `docs/producao.md`, o lugar único das pendências de produção.
 
 ## Estrutura
 

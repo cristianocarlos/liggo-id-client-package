@@ -10,7 +10,7 @@ use Liggo\IdClient\LiggoSession;
 
 /**
  * API do Liggo ID de mentira para os testes dos produtos: par RSA de teste, JWKS, access tokens assinados e Http::fake.
- * A API fica em http://apid.test, com o emissor http://apid.test e o produto 1 (o phpunit.xml do produto põe esses
+ * A API fica em http://id-api.liggo-pro.test, com o emissor http://id-api.liggo-pro.test e o produto 1 (o phpunit.xml do produto põe esses
  * valores nas variáveis LIGGO_ID_*). Os escopos dos tokens vêm de fakeLiggoIdScopes(), que o produto sobrescreve.
  */
 trait FakeLiggoId
@@ -76,7 +76,7 @@ trait FakeLiggoId
         $now = time();
 
         $payload = [
-            'iss' => 'http://apid.test',
+            'iss' => 'http://id-api.liggo-pro.test',
             'aud' => 'product:1',
             'sub' => (string) Str::uuid(),
             'iat' => $now,
@@ -97,14 +97,14 @@ trait FakeLiggoId
     }
 
     /**
-     * Http::fake com o JWKS em http://apid.test/.well-known/jwks.json mais as respostas dadas.
+     * Http::fake com o JWKS em http://id-api.liggo-pro.test/.well-known/jwks.json mais as respostas dadas.
      *
      * @param  array<string, mixed>  $responses
      */
     protected function fakeApi(array $responses = []): void
     {
         Http::fake([
-            'http://apid.test/.well-known/jwks.json' => Http::response($this->jwks()),
+            'http://id-api.liggo-pro.test/.well-known/jwks.json' => Http::response($this->jwks()),
             ...$responses,
         ]);
     }
@@ -176,7 +176,7 @@ trait FakeLiggoId
         ];
         $this->fakeIntegrationKeys[$key['client_id'].':'.$key['client_secret']] = ['id' => $accountId, 'name' => $accountName];
 
-        Http::fake(['http://apid.test/v1/integration/verify' => function (Request $request) {
+        Http::fake(['http://id-api.liggo-pro.test/v1/integration/verify' => function (Request $request) {
             $account = $this->fakeIntegrationKeys[$request['account_client_id'].':'.$request['account_client_secret']] ?? null;
 
             return $account === null
@@ -185,6 +185,90 @@ trait FakeLiggoId
         }]);
 
         return $key;
+    }
+
+    /**
+     * Lançamentos recebidos pelo POST /v1/usage de mentira (fakeUsage), por referência.
+     *
+     * @var array<string, array{account_id: int, quantity: int, used_at: string, reference: string}>
+     */
+    protected array $fakeUsageReports = [];
+
+    /**
+     * Como o /v1/usage de mentira responde: pacote (null = a conta não contrata por pacote), total do mês já informado,
+     * unidade e status de falha (null = responde normalmente). null antes do primeiro fakeUsage.
+     *
+     * @var array{quota: int|null, used: int, unit: string, failure: int|null}|null
+     */
+    protected ?array $fakeUsageState = null;
+
+    /**
+     * Consumo do produto por pacote na API de mentira: o GET /v1/usage responde com o pacote e o total do mês (somando
+     * o que foi informado pelo POST), e o POST /v1/usage grava o lançamento (a mesma referência não soma de novo).
+     * Com $quota null, a conta não contrata por pacote: os dois respondem 404 not_contracted. Com $failure (ex.: 503),
+     * os dois respondem com esse status. Chamado de novo, troca só as respostas (o Http::fake fica o primeiro), então
+     * o produto pode ligá-lo no setUp de todos os testes (o estado é protegido, e não privado, para valer também quando
+     * o TestCase e o teste usam este trait). Os lançamentos ficam em fakeUsageReports().
+     */
+    protected function fakeUsage(?int $quota = 20000, int $used = 0, string $unit = 'lead', ?int $failure = null): void
+    {
+        $registered = $this->fakeUsageState !== null;
+        $this->fakeUsageState = ['quota' => $quota, 'used' => $used, 'unit' => $unit, 'failure' => $failure];
+
+        if ($registered) {
+            return;
+        }
+
+        Http::fake(['http://id-api.liggo-pro.test/v1/usage*' => function (Request $request) {
+            ['quota' => $quota, 'used' => $used, 'unit' => $unit, 'failure' => $failure] = $this->fakeUsageState;
+
+            if ($failure !== null) {
+                return Http::response(['message' => 'O Liggo ID está indisponível.', 'error' => 'server_error'], $failure);
+            }
+
+            if ($quota === null) {
+                return Http::response(['message' => 'A conta não contrata este produto por pacote.', 'error' => 'not_contracted'], 404);
+            }
+
+            if ($request->method() === 'POST') {
+                $reference = (string) $request['reference'];
+                $status = isset($this->fakeUsageReports[$reference]) ? 200 : 201;
+                $this->fakeUsageReports[$reference] ??= [
+                    'account_id' => (int) $request['account_id'],
+                    'quantity' => (int) $request['quantity'],
+                    'used_at' => (string) $request['used_at'],
+                    'reference' => $reference,
+                ];
+
+                return Http::response(['usage' => ['id' => count($this->fakeUsageReports), ...$this->fakeUsageReports[$reference]]], $status);
+            }
+
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+            $accountId = (int) ($query['account_id'] ?? 0);
+            $total = $used + array_sum(array_map(
+                fn (array $report): int => $report['account_id'] === $accountId ? $report['quantity'] : 0,
+                $this->fakeUsageReports,
+            ));
+
+            return Http::response(['usage' => [
+                'account_id' => $accountId,
+                'month' => now('America/Sao_Paulo')->format('Y-m'),
+                'unit' => $unit,
+                'quota' => $quota,
+                'used' => $total,
+                'overage' => max($total - $quota, 0),
+            ]]);
+        }]);
+    }
+
+    /**
+     * Lançamentos recebidos pelo POST /v1/usage de mentira, na ordem em que chegaram.
+     *
+     * @return list<array{account_id: int, quantity: int, used_at: string, reference: string}>
+     */
+    protected function fakeUsageReports(): array
+    {
+        return array_values($this->fakeUsageReports);
     }
 
     /**
@@ -197,7 +281,7 @@ trait FakeLiggoId
     {
         $this->fakeApi([
             ...$responses,
-            'http://apid.test/v1/auth/password/forgot' => $responses['http://apid.test/v1/auth/password/forgot']
+            'http://id-api.liggo-pro.test/v1/auth/password/forgot' => $responses['http://id-api.liggo-pro.test/v1/auth/password/forgot']
                 ?? Http::response(['message' => 'Se o e-mail tiver acesso, enviamos o link.'], 202),
         ]);
     }

@@ -1,0 +1,66 @@
+# Produção
+
+Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lugar só. Marque [x] ao fazer. Ao surgir uma pendência nova de produção, ela entra aqui.
+
+## Pendências antes do deploy
+
+### Consumo dos produtos por pacote (21/12/2026)
+- [ ] Fazer o commit das mudanças ainda fora do git: `reportUsage()` e `usage()` no `LiggoIdClient`, `fakeUsage()` e `fakeUsageReports()` no `FakeLiggoId` e a seção "Consumo dos produtos por pacote" do README (`git status`).
+- [ ] Publicar uma tag com essas mudanças; o produto que as usa (o Sendo, com `sendo:report-lead-usage` e o consumo na tela) precisa dessa versão do pacote ou de uma posterior.
+
+### Versão do pacote nos produtos (revisão de segurança, 13/12/2026)
+- [ ] Fixar no `composer.json` de cada produto uma tag ou um commit do pacote no lugar de `"liggo/id-client": "*@dev"` (item 7c de `sendo/web/docs/seguranca-do-acesso.md`). O repositório ainda não tem nenhuma tag.
+
+### Repositório do pacote no servidor (README do Sendo)
+- [ ] Deixar o repositório git do pacote (`https://github.com/cristianocarlos/liggo-id-client-package.git`) acessível ao servidor de deploy e trocar, em cada produto, o repositório `path` (`../../id/client-package`) por `vcs` no Composer (README do Sendo, "Antes do deploy").
+
+### Testes do próprio pacote (README do Sendo)
+- [ ] Testes do pacote com Testbench quando entrar o segundo produto (README do Sendo). Até lá, o pacote é testado pelos testes do Sendo.
+
+## Ordem do deploy
+1. Commit e tag do pacote com tudo o que os produtos usam.
+2. Em cada produto: `vcs` no Composer, versão fixada na tag (ou commit), `composer update liggo/id-client` e commit do `composer.lock`.
+3. Liggo ID (API) no ar antes dos produtos: o produto consulta o JWKS e faz login pela API.
+4. Deploy do produto com as variáveis abaixo.
+
+## Variáveis de ambiente de produção
+
+As que os produtos configuram para o pacote (config `liggo-id`).
+
+| Variável | Valor em produção | Observação |
+|----------|-------------------|------------|
+| `LIGGO_ID_API_URL` | `https://id-api.liggo.pro` (ou host da rede privada) | Em produção, `http://` é recusado (`RuntimeException`), a não ser host em `LIGGO_ID_ALLOW_HTTP_HOSTS`. O padrão (`http://id-api.liggo-pro.test`) é só do desenvolvimento. |
+| `LIGGO_ID_ISSUER` | `https://id-api.liggo.pro` (o `iss` dos tokens da API de produção) | Padrão `http://id-api.liggo-pro.test`, só do desenvolvimento. Em produção, fora de `https://` a conferência de token falha com `LIGGO_ID_ISSUER precisa ser https://` (`LiggoId::ensureConfigured`, 21/12/2026); host da rede privada não vale aqui. |
+| `LIGGO_ID_CLIENT_ID` | `client_id` do produto | Gerado na tela Produtos do Liggo ID. Sem padrão: vazio, a primeira chamada falha com o que falta. |
+| `LIGGO_ID_CLIENT_SECRET` | segredo do produto | Idem. Nunca vai ao navegador. |
+| `LIGGO_ID_PRODUCT_ID` | id do produto no Liggo ID | Sem padrão: um produto com o id de outro aceitaria os tokens do outro. |
+| `LIGGO_ID_ALLOW_HTTP_HOSTS` | vazio, ou só hosts de rede privada (ex.: `liggo-id-api.railway.internal`) | Separados por vírgula. Nunca host da internet: o `client_secret` e as senhas vão nessas chamadas. |
+| `LIGGO_ID_LEEWAY` | `60` (padrão) | Folga, em segundos, em `exp`, `nbf` e `iat`. |
+| `LIGGO_ID_THROTTLE_LOGIN` | `20` (padrão) | Por minuto, por IP e e-mail; teto por IP de 10 vezes o valor. |
+| `LIGGO_ID_THROTTLE_FORGOT_PASSWORD` | `5` (padrão) | Idem. |
+| `LIGGO_ID_THROTTLE_PROFILE` | `20` (padrão) | Por minuto, por IP e sessão; teto por IP de 10 vezes o valor. |
+| `SESSION_ENCRYPT` | `true` | Exigência do pacote no produto: a sessão guarda access token, refresh token e o segredo do 2FA em configuração. |
+
+## Banco e permissões
+Nenhum no pacote (sem migrations). O produto precisa de cache compartilhado entre as réplicas (banco ou Redis): a renovação do login e a troca de senha rodam sob trava no cache, e o login renovado fica no cache, cifrado.
+
+## Processos (agendador, filas, workers)
+Nenhum no pacote. O `reportUsage()` não é chamado no caminho de uma ação da pessoa: o produto junta os lançamentos e manda por um agendador (no Sendo, `sendo:report-lead-usage`).
+
+## Cuidados permanentes em produção
+- Proxies confiáveis certos no produto: o `user_ip` mandado à API é o `$request->ip()`; com o IP do proxy, qualquer um bloqueia o login de outra pessoa.
+- Com mais de uma réplica, sessão e cache compartilhados (banco ou Redis).
+- Identificar a pessoa pelo `sub` (e a conta pelo `account_id`), nunca pelo `email`.
+- O produto não cria rotas nos endereços reservados do pacote (README, "Endereços reservados").
+- "URL do produto" (`https://<produto>/login`) cadastrada na tela Produtos do Liggo ID.
+- Timeouts fixos da API: 5 s para conectar, 10 s no total (`LiggoIdClient`); falha passageira segue com o token atual enquanto ele valer, senão 503.
+- Logs de falha de conexão nunca levam o corpo (tokens e senhas); não mudar isso.
+- A cada mudança que um produto use: nova tag do pacote e a versão fixada no produto.
+
+## Referências
+- `README.md` deste pacote (instalação, variáveis, endereços reservados, consumo).
+- `config/liggo-id.php`.
+- `src/LiggoIdClient.php` (`ensureSecureApiUrl`, timeouts).
+- `../../sendo/web/docs/seguranca-do-acesso.md` (itens 1, 4, 5 e 7c).
+- `../../sendo/web/README.md` ("Antes do deploy").
+- ADR 0004 e ADR 0006 do Sendo (`../../sendo/web/docs/adr/`).

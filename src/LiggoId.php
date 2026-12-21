@@ -21,7 +21,8 @@ class LiggoId
 
     /**
      * Falha cedo, com o que falta, se as credenciais do produto não estão configuradas: sem elas, toda chamada à API
-     * seria recusada e todo token, dado como inválido, sem dizer o motivo.
+     * seria recusada e todo token, dado como inválido, sem dizer o motivo. Em produção, recusa também o emissor
+     * (LIGGO_ID_ISSUER) fora de https://: o padrão é o endereço local, e com ele todo token seria dado como inválido.
      *
      * @throws RuntimeException
      */
@@ -36,6 +37,23 @@ class LiggoId
         if ($missing !== []) {
             throw new RuntimeException('Liggo ID sem configuração: preencha '.implode(', ', $missing).' (config liggo-id, valores da tela Produtos do Liggo ID).');
         }
+
+        self::ensureSecureIssuer();
+    }
+
+    /**
+     * Em produção, o emissor esperado nos tokens (liggo-id.issuer) precisa ser o endereço público da API em https://.
+     * Ao contrário da URL da API, não vale host de rede privada: é o iss que a API grava no token.
+     *
+     * @throws RuntimeException
+     */
+    private static function ensureSecureIssuer(): void
+    {
+        if (! app()->isProduction() || str_starts_with((string) config('liggo-id.issuer'), 'https://')) {
+            return;
+        }
+
+        throw new RuntimeException('LIGGO_ID_ISSUER precisa ser https:// em produção: é o endereço público da API do Liggo ID que vem no iss dos tokens (ex.: https://id-api.liggo.pro).');
     }
 
     /**
