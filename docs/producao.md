@@ -19,6 +19,9 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 ### Pacote ativo da conta (22/12/2026)
 - [ ] `LiggoIdClient::package()` chama o `GET /v1/package` do id/api (ADR 0015 de lá): a API com ele precisa estar no ar antes do produto que usa o método (o Sendo, na lateral e no Início). Fixar nos produtos a versão do pacote que traz o método (fonte: ADR 0028 do sendo/web).
 
+### Revisão de código (22/12/2026)
+- [ ] `LIGGO_ID_ISSUER` sem barra no fim (`https://id-api.liggo.pro`, não `https://id-api.liggo.pro/`): a API grava o `iss` sem a barra e o pacote compara o valor cru, então com a barra todo login cai em "Seu login não é mais válido" (fonte: revisão de código)
+
 ## Ordem do deploy
 1. Commit e tag do pacote com tudo o que os produtos usam.
 2. Em cada produto: `vcs` no Composer, versão fixada na tag (ou commit), `composer update liggo/id-client` e commit do `composer.lock`.
