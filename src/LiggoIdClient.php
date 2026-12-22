@@ -27,6 +27,9 @@ class LiggoIdClient
     /** Espera máxima do pedido inteiro, com a conexão. */
     private const TIMEOUT_SECONDS = 10;
 
+    /** Prazo de resposta da consulta do pacote: ela roda na montagem da tela, que não pode ficar presa. */
+    private const PACKAGE_TIMEOUT_SECONDS = 3;
+
     /**
      * Primeiro passo: e-mail e senha.
      */
@@ -170,6 +173,43 @@ class LiggoIdClient
                 'message' => isset($result['message']) ? (string) $result['message'] : null,
             ], fn (mixed $value): bool => $value !== null);
         }, $results);
+    }
+
+    /**
+     * Pacote ativo da conta no produto vendido por pacote (ADR 0015 da API do Liggo ID): a quota do mês e os preços, ou
+     * null se a conta não tem pacote ativo (não contrata, ou o pacote foi desativado). O consumo é contado pelo produto.
+     * Com prazo curto, porque roda na montagem da tela. Produto vendido por licença (403 not_package_product) ou falha
+     * viram LiggoIdException.
+     *
+     * @return array{quota: int, price: string, on_demand_price: string}|null
+     */
+    public function package(int $accountId): ?array
+    {
+        $path = 'v1/package';
+        $response = $this->send(fn (): Response => $this->http(withCredentials: true)
+            ->timeout(self::PACKAGE_TIMEOUT_SECONDS)
+            ->withBasicAuth((string) config('liggo-id.client_id'), (string) config('liggo-id.client_secret'))
+            ->get($path, ['account_id' => $accountId]), $path);
+
+        if (! array_key_exists('package', (array) $response->json())) {
+            throw LiggoIdException::unexpectedResponse();
+        }
+
+        $package = $response->json('package');
+
+        if ($package === null) {
+            return null;
+        }
+
+        if (! is_array($package) || ! is_int($package['quota'] ?? null)) {
+            throw LiggoIdException::unexpectedResponse();
+        }
+
+        return [
+            'quota' => $package['quota'],
+            'price' => (string) ($package['price'] ?? ''),
+            'on_demand_price' => (string) ($package['on_demand_price'] ?? ''),
+        ];
     }
 
     /**

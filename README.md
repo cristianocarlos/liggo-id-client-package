@@ -151,6 +151,17 @@ $results = app(\Liggo\IdClient\LiggoIdClient::class)->reportUsage('2026-12-21', 
 
 O que conta como uma unidade (ex.: lead único no mês) é do produto. A API só aceita o dia anterior no fuso de São Paulo, até 1000 contas por chamada; mandar o mesmo dia de novo não grava duas vezes (`unchanged`, ou `updated` se a quantidade mudou). A recusa de uma conta (`rejected`) sai no resultado dela, não como exceção; lote recusado inteiro (422, `not_package_product` 403) ou falha viram `LiggoIdException`. Chame por um agendador, nunca no caminho de uma ação da pessoa. Nos testes, `fakeUsageReport($rejected, $failure)` do `FakeLiggoId` e `fakeUsageReportCalls()`.
 
+## Pacote ativo da conta
+
+Para mostrar na tela quanto a conta já usou do pacote no mês, o produto consulta a quota do pacote ativo (ADR 0015 da API); o consumo ele conta sozinho:
+
+```php
+$package = app(\Liggo\IdClient\LiggoIdClient::class)->package($accountId);
+// ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350'], ou null sem pacote ativo
+```
+
+O prazo de resposta é curto (3 s), porque a consulta roda na montagem da tela; guarde a resposta num cache curto, inclusive o `null` e a falha. Produto vendido por licença (`not_package_product` 403) ou falha viram `LiggoIdException`. Nos testes, `fakePackage($accountId, $quota, $failure)` do `FakeLiggoId` (`$quota` null = sem pacote).
+
 ## Testes do produto
 
 ```php

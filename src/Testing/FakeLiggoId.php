@@ -37,6 +37,20 @@ trait FakeLiggoId
      */
     private ?array $fakeUsageReportState = null;
 
+    /**
+     * Pacote ativo de cada conta no GET /v1/package de mentira (fakePackage), por account_id: null = sem pacote ativo.
+     * Conta fora da lista também vem sem pacote.
+     *
+     * @var array<int, array{quota: int, price: string, on_demand_price: string}|null>
+     */
+    private array $fakePackages = [];
+
+    /** Status de falha do GET /v1/package de mentira (null = responde normalmente). */
+    private ?int $fakePackageFailure = null;
+
+    /** O GET /v1/package de mentira já está no Http::fake. */
+    private bool $fakePackageRegistered = false;
+
     /** Par RSA gerado uma vez por processo (gerar é lento). */
     private static ?string $fakeLiggoIdPrivateKey = null;
 
@@ -264,5 +278,33 @@ trait FakeLiggoId
     protected function fakeUsageReportCalls(): array
     {
         return $this->fakeUsageReportCalls;
+    }
+
+    /**
+     * GET /v1/package de mentira: responde 200 com o pacote da conta (quota e preços, com os preços padrão do teste) ou
+     * null. Com $failure (ex.: 503), responde com esse status. Chamado de novo, soma a conta e troca a falha (o Http::fake
+     * fica o primeiro).
+     */
+    protected function fakePackage(int $accountId = 1, ?int $quota = 20000, ?int $failure = null): void
+    {
+        $this->fakePackages[$accountId] = $quota === null ? null : ['quota' => $quota, 'price' => '490.00', 'on_demand_price' => '0.0350'];
+        $this->fakePackageFailure = $failure;
+
+        if ($this->fakePackageRegistered) {
+            return;
+        }
+
+        $this->fakePackageRegistered = true;
+
+        Http::fake(['http://id-api.liggo-pro.test/v1/package*' => function (Request $request) {
+            if ($this->fakePackageFailure !== null) {
+                return Http::response(['message' => 'O Liggo ID está indisponível.', 'error' => 'server_error'], $this->fakePackageFailure);
+            }
+
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+            $accountId = (int) ($query['account_id'] ?? 0);
+
+            return Http::response(['account_id' => $accountId, 'package' => $this->fakePackages[$accountId] ?? null]);
+        }]);
     }
 }
