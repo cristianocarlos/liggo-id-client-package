@@ -146,8 +146,8 @@ class LiggoIdClient
      * (422, 403 not_package_product) ou falha viram LiggoIdException.
      *
      * @param  string  $date  Dia do consumo, AAAA-MM-DD.
-     * @param  array<int, int>  $quantities  Quantidade do dia por account_id.
-     * @return list<array{account_id: int, status: string, quantity: int, error?: string, message?: string}>
+     * @param  array<int, int|float>  $quantities  Créditos do dia por account_id: inteiro ou com até 4 casas (0.25).
+     * @return list<array{account_id: int, status: string, quantity: string, error?: string, message?: string}> quantity em texto com 4 casas ("150.0000").
      */
     public function reportUsage(string $date, array $quantities): array
     {
@@ -171,7 +171,7 @@ class LiggoIdClient
             return array_filter([
                 'account_id' => $result['account_id'],
                 'status' => $result['status'],
-                'quantity' => (int) ($result['quantity'] ?? 0),
+                'quantity' => (string) ($result['quantity'] ?? '0.0000'),
                 'error' => isset($result['error']) ? (string) $result['error'] : null,
                 'message' => isset($result['message']) ? (string) $result['message'] : null,
             ], fn (mixed $value): bool => $value !== null);

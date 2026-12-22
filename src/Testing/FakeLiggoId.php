@@ -25,7 +25,7 @@ trait FakeLiggoId
     /**
      * Chamadas recebidas pelo POST /v1/usage-report de mentira (fakeUsageReport), na ordem em que chegaram.
      *
-     * @var list<array{date: string, accounts: list<array{account_id: int, quantity: int}>}>
+     * @var list<array{date: string, accounts: list<array{account_id: int, quantity: int|float}>}>
      */
     private array $fakeUsageReportCalls = [];
 
@@ -255,10 +255,12 @@ trait FakeLiggoId
             }
 
             $accounts = array_map(
-                fn (array $account): array => ['account_id' => (int) $account['account_id'], 'quantity' => (int) $account['quantity']],
+                fn (array $account): array => ['account_id' => (int) $account['account_id'], 'quantity' => $account['quantity']],
                 (array) $request['accounts'],
             );
             $this->fakeUsageReportCalls[] = ['date' => (string) $request['date'], 'accounts' => $accounts];
+            // Como a API: os créditos voltam em texto com 4 casas.
+            $accounts = array_map(fn (array $account): array => [...$account, 'quantity' => number_format($account['quantity'], 4, '.', '')], $accounts);
 
             return Http::response([
                 'date' => (string) $request['date'],
@@ -273,7 +275,7 @@ trait FakeLiggoId
     /**
      * Chamadas recebidas pelo POST /v1/usage-report de mentira, na ordem em que chegaram.
      *
-     * @return list<array{date: string, accounts: list<array{account_id: int, quantity: int}>}>
+     * @return list<array{date: string, accounts: list<array{account_id: int, quantity: int|float}>}>
      */
     protected function fakeUsageReportCalls(): array
     {
