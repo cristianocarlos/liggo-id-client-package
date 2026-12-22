@@ -140,7 +140,7 @@ class LiggoIdClient
 
     /**
      * Report diário de uso do produto vendido por pacote (ADR 0014 da API do Liggo ID): quanto cada conta consumiu no
-     * dia, na unidade do produto. A API só aceita o dia anterior no fuso de São Paulo, até 1000 contas por chamada, e
+     * dia, em créditos. A API só aceita o dia anterior no fuso de São Paulo, até 1000 contas por chamada, e
      * mandar o mesmo dia de novo não grava duas vezes. Devolve o resultado de cada conta, na ordem enviada: created,
      * updated, unchanged ou rejected (com error e message); a recusa de uma conta não é exceção. Lote recusado inteiro
      * (422, 403 not_package_product) ou falha viram LiggoIdException.
