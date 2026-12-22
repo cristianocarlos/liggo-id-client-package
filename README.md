@@ -111,7 +111,7 @@ O produto não pode criar rotas com estes endereços (as dele, carregadas depois
 | `GET/PUT /profile` | `liggo-id.profile.edit`, `liggo-id.profile.update` | Meu perfil e o nome |
 | `PUT /profile/password` | `liggo-id.profile.password.update` | troca de senha |
 | `POST/DELETE /profile/email`, `POST /profile/email/resend` | `liggo-id.profile.email.*` | troca de e-mail |
-| `POST /logout` | `liggo-id.logout` | sair |
+| `POST /logout` | `liggo-id.logout` | sair (fora do `liggo.auth`: sai mesmo com a API fora do ar) |
 
 ## Quando a API falha
 

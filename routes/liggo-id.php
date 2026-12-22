@@ -47,7 +47,9 @@ Route::name('liggo-id.')->group(function (): void {
             Route::post('profile/email/resend', [ProfileEmailController::class, 'resend'])->name('profile.email.resend');
             Route::delete('profile/email', [ProfileEmailController::class, 'destroy'])->name('profile.email.destroy');
         });
-
-        Route::post('logout', LogoutController::class)->name('logout');
     });
+
+    // Sair fica fora do liggo.auth: com a API fora do ar e o token vencido, o liggo.auth responderia 503 e a sessão
+    // ficaria aberta. O CSRF do grupo web continua valendo.
+    Route::post('logout', LogoutController::class)->name('logout');
 });

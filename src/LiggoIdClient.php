@@ -30,6 +30,9 @@ class LiggoIdClient
     /** Prazo de resposta da consulta do pacote: ela roda na montagem da tela, que não pode ficar presa. */
     private const PACKAGE_TIMEOUT_SECONDS = 3;
 
+    /** Prazo do logout na API, em segundos (conexão e resposta): o "Sair" não fica parado com a API fora do ar. */
+    private const LOGOUT_TIMEOUT_SECONDS = 2;
+
     /**
      * Primeiro passo: e-mail e senha.
      */
@@ -304,16 +307,25 @@ class LiggoIdClient
     }
 
     /**
-     * Encerra o login no Liggo ID. Falhas são ignoradas: a sessão local sai de qualquer jeito.
+     * Encerra o login no Liggo ID, com prazo curto: o "Sair" não espera a API. Falhas são ignoradas, porque a sessão
+     * local sai de qualquer jeito; só vão para o log, já que o refresh token pode seguir valendo na API até vencer.
      */
     public function logout(string $accessToken, string $refreshToken): void
     {
         try {
-            $this->http()
+            $response = $this->http()
+                ->connectTimeout(self::LOGOUT_TIMEOUT_SECONDS)
+                ->timeout(self::LOGOUT_TIMEOUT_SECONDS)
                 ->withToken($accessToken)
                 ->post('v1/auth/logout', ['refresh_token' => $refreshToken]);
-        } catch (ConnectionException) {
-            // Sem resposta da API: nada a fazer.
+        } catch (ConnectionException $exception) {
+            Log::warning('Liggo ID não encerrou o login no Sair: sem resposta da API.', ['error' => $exception->getMessage()]);
+
+            return;
+        }
+
+        if ($response->failed()) {
+            Log::warning('Liggo ID não encerrou o login no Sair.', ['status' => $response->status(), 'error' => $response->json('error')]);
         }
     }
 
