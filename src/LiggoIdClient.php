@@ -318,7 +318,8 @@ class LiggoIdClient
     }
 
     /**
-     * Chaves públicas que assinam o access token.
+     * Chaves públicas que assinam o access token. Lança LiggoIdException unexpected_response (passageira) se a resposta
+     * não for um JWKS com chaves.
      *
      * @return array<string, mixed>
      */
@@ -326,7 +327,12 @@ class LiggoIdClient
     {
         $jwks = $this->send(fn (): Response => $this->http()->get('.well-known/jwks.json'), '.well-known/jwks.json')->json();
 
-        return is_array($jwks) ? $jwks : [];
+        // Página de proxy, JSON sem chaves: resposta inesperada, passageira, e não um JWKS vazio.
+        if (! is_array($jwks) || ! is_array($jwks['keys'] ?? null) || $jwks['keys'] === []) {
+            throw LiggoIdException::unexpectedResponse();
+        }
+
+        return $jwks;
     }
 
     /**

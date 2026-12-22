@@ -7,6 +7,8 @@ use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use OpenSSLAsymmetricKey;
 use stdClass;
 use Throwable;
 
@@ -14,8 +16,10 @@ use Throwable;
  * Confere o access token do Liggo ID localmente: assinatura RS256 pelas chaves do JWKS,
  * typ at+jwt, emissor (iss), produto (aud = product:{id}) e validade (exp, com a folga liggo-id.leeway).
  * O JWKS fica uma hora em cache; um kid desconhecido (chave trocada) faz buscar de novo uma vez.
- * O último JWKS que deu certo fica guardado: se a busca falhar (API fora do ar), as chaves conhecidas continuam
- * valendo, em vez de deslogar todo mundo.
+ * Só um JWKS que dá chaves RS256 vai para o cache e vira o último bom. Não conseguir um JWKS válido (API fora do ar,
+ * 403 ou 404 num deploy, página de proxy) é falha da infraestrutura, nunca do login: valem as chaves do último bom,
+ * que a busca seguinte só tenta trocar depois de um minuto; sem elas, a falha sai como passageira (503, sem deslogar).
+ * O invalid_token fica para o token que um JWKS válido recusa.
  */
 class AccessTokenVerifier
 {
@@ -24,6 +28,9 @@ class AccessTokenVerifier
     private const LAST_KNOWN_KEY = 'liggo-id.jwks.last-known';
 
     private const CACHE_SECONDS = 3600;
+
+    /** Depois de uma busca que falhou, o último bom fica no cache por este tempo, para não esperar a API a cada pedido. */
+    private const RETRY_SECONDS = 60;
 
     private const TYPE = 'at+jwt';
 
@@ -83,31 +90,75 @@ class AccessTokenVerifier
      */
     private function keys(): array
     {
-        try {
-            $jwks = Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, function (): array {
-                $jwks = $this->client->jwks();
-                Cache::forever(self::LAST_KNOWN_KEY, $jwks);
+        $cached = Cache::get(self::CACHE_KEY);
 
-                return $jwks;
-            });
-        } catch (LiggoIdException $exception) {
-            $lastKnown = Cache::get(self::LAST_KNOWN_KEY);
+        if (is_array($cached)) {
+            $keys = self::parse($cached);
 
-            if (! is_array($lastKnown) || ! $exception->isTransient()) {
-                throw $exception;
+            if ($keys !== null) {
+                return $keys;
             }
-
-            $jwks = $lastKnown;
         }
 
         try {
-            return JWK::parseKeySet($jwks, 'RS256');
-        } catch (Throwable) {
-            Cache::forget(self::CACHE_KEY);
-            Cache::forget(self::LAST_KNOWN_KEY);
-
-            throw $this->invalid();
+            $jwks = $this->client->jwks();
+        } catch (LiggoIdException $exception) {
+            return $this->lastKnownKeys($exception);
         }
+
+        $keys = self::parse($jwks);
+
+        if ($keys === null) {
+            return $this->lastKnownKeys(LiggoIdException::unexpectedResponse());
+        }
+
+        Cache::put(self::CACHE_KEY, $jwks, self::CACHE_SECONDS);
+        Cache::forever(self::LAST_KNOWN_KEY, $jwks);
+
+        return $keys;
+    }
+
+    /**
+     * Chaves do último JWKS bom, quando a busca falhou; sem ele, a falha segue como passageira, para a tela dizer que o
+     * Liggo ID está indisponível em vez de tirar a pessoa do login.
+     *
+     * @return array<string, Key>
+     */
+    private function lastKnownKeys(LiggoIdException $failure): array
+    {
+        $lastKnown = Cache::get(self::LAST_KNOWN_KEY);
+        $keys = is_array($lastKnown) ? self::parse($lastKnown) : null;
+
+        Log::warning('JWKS do Liggo ID indisponível ou inválido: '.($keys === null ? 'sem chaves conhecidas.' : 'seguem as últimas chaves conhecidas.'), [
+            'error' => $failure->error,
+            'status' => $failure->status,
+        ]);
+
+        if ($keys === null) {
+            throw $failure->isTransient() ? $failure : LiggoIdException::unexpectedResponse();
+        }
+
+        Cache::put(self::CACHE_KEY, $lastKnown, self::RETRY_SECONDS);
+
+        return $keys;
+    }
+
+    /**
+     * Chaves RS256 do JWKS, ou null se ele não tiver nenhuma que sirva.
+     *
+     * @param  array<string, mixed>  $jwks
+     * @return array<string, Key>|null
+     */
+    private static function parse(array $jwks): ?array
+    {
+        try {
+            // O parseKeySet aceita uma chave simétrica (kty oct) com RS256; só vale a pública RSA.
+            $keys = array_filter(JWK::parseKeySet($jwks, 'RS256'), fn (Key $key): bool => $key->getKeyMaterial() instanceof OpenSSLAsymmetricKey);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $keys === [] ? null : $keys;
     }
 
     /**
