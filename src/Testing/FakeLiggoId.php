@@ -22,6 +22,21 @@ trait FakeLiggoId
      */
     private array $fakeIntegrationKeys = [];
 
+    /**
+     * Chamadas recebidas pelo POST /v1/usage-report de mentira (fakeUsageReport), na ordem em que chegaram.
+     *
+     * @var list<array{date: string, accounts: list<array{account_id: int, quantity: int}>}>
+     */
+    private array $fakeUsageReportCalls = [];
+
+    /**
+     * Como o /v1/usage-report de mentira responde: contas recusadas e status de falha (null = responde normalmente).
+     * null antes do primeiro fakeUsageReport.
+     *
+     * @var array{rejected: list<int>, failure: int|null}|null
+     */
+    private ?array $fakeUsageReportState = null;
+
     /** Par RSA gerado uma vez por processo (gerar é lento). */
     private static ?string $fakeLiggoIdPrivateKey = null;
 
@@ -200,5 +215,54 @@ trait FakeLiggoId
             'http://id-api.liggo-pro.test/v1/auth/password/forgot' => $responses['http://id-api.liggo-pro.test/v1/auth/password/forgot']
                 ?? Http::response(['message' => 'Se o e-mail tiver acesso, enviamos o link.'], 202),
         ]);
+    }
+
+    /**
+     * POST /v1/usage-report de mentira: grava cada chamada (fakeUsageReportCalls) e responde 200 com created para cada
+     * conta do lote, ou rejected no_package para as contas em $rejected. Com $failure (ex.: 503), responde com esse
+     * status sem gravar a chamada. Chamado de novo, troca só as respostas (o Http::fake fica o primeiro).
+     *
+     * @param  list<int>  $rejected
+     */
+    protected function fakeUsageReport(array $rejected = [], ?int $failure = null): void
+    {
+        $registered = $this->fakeUsageReportState !== null;
+        $this->fakeUsageReportState = ['rejected' => $rejected, 'failure' => $failure];
+
+        if ($registered) {
+            return;
+        }
+
+        Http::fake(['http://id-api.liggo-pro.test/v1/usage-report' => function (Request $request) {
+            ['rejected' => $rejected, 'failure' => $failure] = $this->fakeUsageReportState;
+
+            if ($failure !== null) {
+                return Http::response(['message' => 'O Liggo ID está indisponível.', 'error' => 'server_error'], $failure);
+            }
+
+            $accounts = array_map(
+                fn (array $account): array => ['account_id' => (int) $account['account_id'], 'quantity' => (int) $account['quantity']],
+                (array) $request['accounts'],
+            );
+            $this->fakeUsageReportCalls[] = ['date' => (string) $request['date'], 'accounts' => $accounts];
+
+            return Http::response([
+                'date' => (string) $request['date'],
+                'results' => array_map(fn (array $account): array => in_array($account['account_id'], $rejected, true)
+                    ? [...$account, 'status' => 'rejected', 'error' => 'no_package', 'message' => 'A conta não tem pacote ativo neste produto, nem consumo gravado antes deste dia de onde copiar o pacote.']
+                    : [...$account, 'status' => 'created', 'package' => ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350']],
+                    $accounts),
+            ]);
+        }]);
+    }
+
+    /**
+     * Chamadas recebidas pelo POST /v1/usage-report de mentira, na ordem em que chegaram.
+     *
+     * @return list<array{date: string, accounts: list<array{account_id: int, quantity: int}>}>
+     */
+    protected function fakeUsageReportCalls(): array
+    {
+        return $this->fakeUsageReportCalls;
     }
 }

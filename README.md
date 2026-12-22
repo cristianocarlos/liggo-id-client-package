@@ -140,6 +140,17 @@ Só vale para o próprio produto (o das credenciais `LIGGO_ID_CLIENT_*`), com a 
 
 Uma API só de backend usa só o `LiggoIdClient` e o `FakeLiggoId`: sem `LiggoId::routes()`, sem as telas e sem o Vite.
 
+## Report diário de uso
+
+Produto vendido por pacote (Sendo, Voko, Emisio; ADR 0016 do /web) informa, depois da meia-noite, quanto cada conta consumiu no dia anterior (ADR 0014 da API), com as credenciais do produto:
+
+```php
+$results = app(\Liggo\IdClient\LiggoIdClient::class)->reportUsage('2026-12-21', [1 => 120, 2 => 35]);
+// [['account_id' => 1, 'status' => 'created', 'quantity' => 120], ['account_id' => 2, 'status' => 'rejected', 'quantity' => 35, 'error' => 'no_package', 'message' => '…']]
+```
+
+O que conta como uma unidade (ex.: lead único no mês) é do produto. A API só aceita o dia anterior no fuso de São Paulo, até 1000 contas por chamada; mandar o mesmo dia de novo não grava duas vezes (`unchanged`, ou `updated` se a quantidade mudou). A recusa de uma conta (`rejected`) sai no resultado dela, não como exceção; lote recusado inteiro (422, `not_package_product` 403) ou falha viram `LiggoIdException`. Chame por um agendador, nunca no caminho de uma ação da pessoa. Nos testes, `fakeUsageReport($rejected, $failure)` do `FakeLiggoId` e `fakeUsageReportCalls()`.
+
 ## Testes do produto
 
 ```php

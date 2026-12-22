@@ -13,6 +13,9 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 ### Testes do próprio pacote (README do Sendo)
 - [ ] Testes do pacote com Testbench quando entrar o segundo produto (README do Sendo). Até lá, o pacote é testado pelos testes do Sendo.
 
+### Report diário de uso (22/12/2026)
+- [ ] Nova tag do pacote com o `LiggoIdClient::reportUsage` (`POST /v1/usage-report`), fixada no Sendo, que o usa no agendador (ADR 0028 do sendo/web). A API do Liggo ID com o endpoint vai no ar antes do produto (ADR 0014 da API).
+
 ## Ordem do deploy
 1. Commit e tag do pacote com tudo o que os produtos usam.
 2. Em cada produto: `vcs` no Composer, versão fixada na tag (ou commit), `composer update liggo/id-client` e commit do `composer.lock`.

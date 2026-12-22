@@ -13,8 +13,8 @@ use RuntimeException;
 /**
  * Chamadas à API do Liggo ID. Os passos do login, o refresh e o "Esqueci minha senha" vão com as credenciais do
  * produto (Basic) e o IP da pessoa (user_ip); me e logout, com o access token (Bearer); authorize e
- * o Meu perfil, com o Bearer e as credenciais do produto no corpo. A chave de integração vai só com as credenciais do
- * produto.
+ * o Meu perfil, com o Bearer e as credenciais do produto no corpo. A chave de integração e o report diário de uso vão só
+ * com as credenciais do produto.
  * Recusas da API e falhas de conexão viram LiggoIdException (com os erros por campo, se a API validou). Resposta de
  * sucesso sem o corpo esperado (sem JSON, sem status) vira LiggoIdException passageira (unexpected_response, 502), não
  * recusa do login.
@@ -130,6 +130,46 @@ class LiggoIdClient
         }
 
         return ['id' => $id, 'name' => (string) $response->json('account.name', '')];
+    }
+
+    /**
+     * Report diário de uso do produto vendido por pacote (ADR 0014 da API do Liggo ID): quanto cada conta consumiu no
+     * dia, na unidade do produto. A API só aceita o dia anterior no fuso de São Paulo, até 1000 contas por chamada, e
+     * mandar o mesmo dia de novo não grava duas vezes. Devolve o resultado de cada conta, na ordem enviada: created,
+     * updated, unchanged ou rejected (com error e message); a recusa de uma conta não é exceção. Lote recusado inteiro
+     * (422, 403 not_package_product) ou falha viram LiggoIdException.
+     *
+     * @param  string  $date  Dia do consumo, AAAA-MM-DD.
+     * @param  array<int, int>  $quantities  Quantidade do dia por account_id.
+     * @return list<array{account_id: int, status: string, quantity: int, error?: string, message?: string}>
+     */
+    public function reportUsage(string $date, array $quantities): array
+    {
+        $accounts = [];
+
+        foreach ($quantities as $accountId => $quantity) {
+            $accounts[] = ['account_id' => $accountId, 'quantity' => $quantity];
+        }
+
+        $results = $this->asProduct('v1/usage-report', ['date' => $date, 'accounts' => $accounts])->json('results');
+
+        if (! is_array($results) || ! array_is_list($results)) {
+            throw LiggoIdException::unexpectedResponse();
+        }
+
+        return array_map(function (mixed $result): array {
+            if (! is_array($result) || ! is_int($result['account_id'] ?? null) || ! is_string($result['status'] ?? null)) {
+                throw LiggoIdException::unexpectedResponse();
+            }
+
+            return array_filter([
+                'account_id' => $result['account_id'],
+                'status' => $result['status'],
+                'quantity' => (int) ($result['quantity'] ?? 0),
+                'error' => isset($result['error']) ? (string) $result['error'] : null,
+                'message' => isset($result['message']) ? (string) $result['message'] : null,
+            ], fn (mixed $value): bool => $value !== null);
+        }, $results);
     }
 
     /**
