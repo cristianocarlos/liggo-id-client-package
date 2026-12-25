@@ -177,11 +177,13 @@ class LiggoIdClient
     /**
      * Ciclos encerrados sem report de uso do produto vendido por pacote (ADR 0012 da API do Liggo ID): os que
      * terminaram até o dia (end <= until, end exclusivo) e ainda não têm report, do mais antigo, até 500. O dia não
-     * pode ser depois de hoje no fuso de São Paulo. Produto vendido por licença (403 not_package_product), dia recusado
-     * (422) ou falha viram LiggoIdException.
+     * pode ser depois de hoje no fuso de São Paulo. Cada ciclo vem com os créditos por tipo de consumo que valiam nele
+     * (credit_costs, ADR 0034 do /web), para o produto contar o consumo com o custo do ciclo, e não com o de hoje.
+     * Produto vendido por licença (403 not_package_product), dia recusado (422) ou falha viram LiggoIdException.
      *
      * @param  string  $until  AAAA-MM-DD.
-     * @return list<array{account_id: int, start: string, end: string}>
+     * @return list<array{account_id: int, start: string, end: string, credit_costs: array<string, string>}>
+     *                                                                                                       credit_costs pelo valor de UsageType, em texto com 4 casas ("0.2500")
      */
     public function unreportedCycles(string $until): array
     {
@@ -201,17 +203,19 @@ class LiggoIdClient
                 throw LiggoIdException::unexpectedResponse();
             }
 
-            return ['account_id' => $item['account_id'], ...$cycle];
+            return ['account_id' => $item['account_id'], ...$cycle, 'credit_costs' => $this->creditCosts($item['credit_costs'] ?? [])];
         }, $cycles);
     }
 
     /**
      * Pacote e ciclo de hoje da conta no produto vendido por pacote (ADRs 0014 e 0012 da API do Liggo ID): a quota, os
      * preços e o ciclo ([start, end), end exclusivo: o dia da renovação), ou null se a conta não contrata hoje (não
-     * contrata, ou a assinatura cancelada já terminou). O consumo é contado pelo produto. Com prazo curto, porque roda
-     * na montagem da tela. Produto vendido por licença (403 not_package_product) ou falha viram LiggoIdException.
+     * contrata, ou a assinatura cancelada já terminou). O consumo é contado pelo produto, com os créditos por tipo de
+     * consumo do pacote (credit_costs, ADR 0034 do /web; vazio = o pacote não diferencia tipos). Com prazo curto,
+     * porque roda na montagem da tela. Produto vendido por licença (403 not_package_product) ou falha viram
+     * LiggoIdException.
      *
-     * @return array{quota: int, price: string, on_demand_price: string, cycle: array{start: string, end: string}}|null
+     * @return array{quota: int, price: string, on_demand_price: string, credit_costs: array<string, string>, cycle: array{start: string, end: string}}|null
      */
     public function package(int $accountId): ?array
     {
@@ -239,6 +243,7 @@ class LiggoIdClient
             'quota' => $package['quota'],
             'price' => (string) ($package['price'] ?? ''),
             'on_demand_price' => (string) ($package['on_demand_price'] ?? ''),
+            'credit_costs' => $this->creditCosts($package['credit_costs'] ?? []),
             'cycle' => $this->cycle($response->json('cycle')) ?? throw LiggoIdException::unexpectedResponse(),
         ];
     }
@@ -398,6 +403,38 @@ class LiggoIdClient
         }
 
         return LoginStep::fromResponse($body);
+    }
+
+    /**
+     * Créditos por tipo de consumo da resposta da API ({"marketing": "1.0000", "transactional": "0.2500"}), na ordem de
+     * UsageType e em texto. Tipo que o pacote não usa não vem; tipo que este pacote ainda não conhece é ignorado. Valor
+     * fora do formato vira LiggoIdException.
+     *
+     * @return array<string, string>
+     */
+    private function creditCosts(mixed $costs): array
+    {
+        if (! is_array($costs)) {
+            throw LiggoIdException::unexpectedResponse();
+        }
+
+        $ordered = [];
+
+        foreach (UsageType::cases() as $type) {
+            if (! array_key_exists($type->value, $costs)) {
+                continue;
+            }
+
+            $value = $costs[$type->value];
+
+            if (! is_string($value) || preg_match('/^\d{1,4}\.\d{4}$/', $value) !== 1) {
+                throw LiggoIdException::unexpectedResponse();
+            }
+
+            $ordered[$type->value] = $value;
+        }
+
+        return $ordered;
     }
 
     /**

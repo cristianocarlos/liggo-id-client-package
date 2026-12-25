@@ -148,7 +148,7 @@ Produto vendido por pacote (Sendo, Voko, Emisio; ADR 0017 do /web) informa o con
 ```php
 $client = app(\Liggo\IdClient\LiggoIdClient::class);
 $cycles = $client->unreportedCycles('2026-12-20');
-// [['account_id' => 1, 'start' => '2026-11-15', 'end' => '2026-12-15'], ['account_id' => 2, 'start' => '2026-11-20', 'end' => '2026-12-20']]
+// [['account_id' => 1, 'start' => '2026-11-15', 'end' => '2026-12-15', 'credit_costs' => ['marketing' => '1.0000', 'transactional' => '0.2500']], …]
 
 $results = $client->reportUsage([
     ['account_id' => 1, 'start' => '2026-11-15', 'quantity' => 21350],
@@ -157,7 +157,7 @@ $results = $client->reportUsage([
 // [['account_id' => 1, 'start' => '2026-11-15', 'status' => 'created', 'quantity' => '21350.0000'], ['account_id' => 2, …]]
 ```
 
-`unreportedCycles($until)` devolve os ciclos que terminaram até o dia (`end <= until`, `end` exclusivo) e ainda não têm report, do mais antigo, até 500; o dia não pode ser depois de hoje no fuso de São Paulo. Reporte todos, os sem consumo com `0`, e pergunte de novo até a lista vir vazia ou nenhum ciclo da página ser gravado (um ciclo recusado continua na lista).
+`unreportedCycles($until)` devolve os ciclos que terminaram até o dia (`end <= until`, `end` exclusivo) e ainda não têm report, do mais antigo, até 500; o dia não pode ser depois de hoje no fuso de São Paulo. Cada ciclo traz os créditos por tipo de consumo que valiam nele (`credit_costs`, ver abaixo): conte o consumo do ciclo com eles, e não com os do pacote de hoje. Reporte todos, os sem consumo com `0`, e pergunte de novo até a lista vir vazia ou nenhum ciclo da página ser gravado (um ciclo recusado continua na lista).
 
 No `reportUsage`, a quantidade é em créditos, inteira ou com até 4 casas (`0.25`), e volta no resultado em texto com 4 casas (`"0.2500"`); o que vale um crédito (ex.: lead único no ciclo) é do produto. `details` é opcional. Até 500 ciclos por chamada, o tamanho da página da lista; mandar de novo não tem efeito (`unchanged`), e outro consumo troca o anterior (`updated`). A recusa de um ciclo (`rejected`, com `unknown_cycle` ou `cycle_not_ended`) sai no resultado dele, não como exceção; lote recusado inteiro (422, `not_package_product` 403) ou falha viram `LiggoIdException`. Chame por um agendador, nunca no caminho de uma ação da pessoa. Nos testes, `fakeUnreportedCycles($cycles, $failure)` e `fakeUsageReport($rejected, $failure)` do `FakeLiggoId`: o ciclo reportado sai da lista de mentira. As chamadas ficam em `fakeUnreportedCyclesCalls()` e `fakeUsageReportCalls()`.
 
@@ -167,11 +167,16 @@ Para mostrar na tela quanto a conta já usou do pacote no ciclo, o produto consu
 
 ```php
 $package = app(\Liggo\IdClient\LiggoIdClient::class)->package($accountId);
-// ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350', 'cycle' => ['start' => '2026-12-15', 'end' => '2027-01-15']]
+// ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350',
+//  'credit_costs' => ['marketing' => '1.0000', 'transactional' => '0.2500'], 'cycle' => ['start' => '2026-12-15', 'end' => '2027-01-15']]
 // ou null se a conta não contrata hoje
 ```
 
-`end` é exclusivo: é o dia da renovação. O prazo de resposta é curto (3 s), porque a consulta roda na montagem da tela; guarde a resposta num cache curto, inclusive o `null` e a falha. Produto vendido por licença (`not_package_product` 403), resposta sem o ciclo ou falha viram `LiggoIdException`. Nos testes, `fakePackage($accountId, $quota, $failure, $cycle)` do `FakeLiggoId` (`$quota` null = sem pacote; sem `$cycle`, o mês do calendário de hoje).
+`end` é exclusivo: é o dia da renovação. O prazo de resposta é curto (3 s), porque a consulta roda na montagem da tela; guarde a resposta num cache curto, inclusive o `null` e a falha. Produto vendido por licença (`not_package_product` 403), resposta sem o ciclo ou falha viram `LiggoIdException`. Nos testes, `fakePackage($accountId, $quota, $failure, $cycle, $creditCosts)` do `FakeLiggoId` (`$quota` null = sem pacote; sem `$cycle`, o mês do calendário de hoje; sem `$creditCosts`, `{}`).
+
+## Créditos por tipo de consumo
+
+Cada pacote diz quantos créditos gasta cada tipo de consumo (ADR 0034 do /web do Liggo ID), no `credit_costs` do `package()` e de cada ciclo do `unreportedCycles()`: as chaves são os valores do enum `Liggo\IdClient\UsageType` (`marketing`, mensagens de marketing e e-mail marketing; `transactional`, e-mail transacional; `utility`, mensagem de utilidade), e os valores, créditos em texto com 4 casas (`"0.2500"`). Faça a conta com `bcmath`, nunca com `float`. Tipo que o pacote não usa não vem; o objeto vazio é o pacote que não diferencia tipos. O Liggo ID só recebe o total em créditos no `reportUsage`; como contar cada tipo é do produto.
 
 ## Testes do produto
 

@@ -70,7 +70,7 @@ trait FakeLiggoId
      * Pacote e ciclo de cada conta no GET /v1/package de mentira (fakePackage), por account_id: null = sem contrato hoje.
      * Conta fora da lista também vem sem pacote.
      *
-     * @var array<int, array{package: array{quota: int, price: string, on_demand_price: string}, cycle: array{start: string, end: string}}|null>
+     * @var array<int, array{package: array{quota: int, price: string, on_demand_price: string, credit_costs: array<string, string>}, cycle: array{start: string, end: string}}|null>
      */
     private array $fakePackages = [];
 
@@ -303,7 +303,7 @@ trait FakeLiggoId
                 };
                 $this->fakeReportedUsage[$key] = $result['quantity'];
 
-                return [...$result, 'status' => $status, 'package' => ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350']];
+                return [...$result, 'status' => $status, 'package' => ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350', 'credit_costs' => (object) []]];
             }, $cycles)]);
         }]);
     }
@@ -320,11 +320,11 @@ trait FakeLiggoId
 
     /**
      * GET /v1/cycles/unreported de mentira: responde 200 com os ciclos de $cycles que terminaram até o until (end <=
-     * until) e ainda não foram reportados ao /v1/usage-report de mentira, do fim mais antigo, até $limit. Com $failure
-     * (ex.: 503), responde com esse status sem gravar a chamada. Chamado de novo, soma os ciclos e troca a falha (o
-     * Http::fake fica o primeiro).
+     * until) e ainda não foram reportados ao /v1/usage-report de mentira, do fim mais antigo, até $limit. Cada ciclo sai
+     * com o credit_costs dele ({} se não vier). Com $failure (ex.: 503), responde com esse status sem gravar a chamada.
+     * Chamado de novo, soma os ciclos e troca a falha (o Http::fake fica o primeiro).
      *
-     * @param  list<array{account_id: int, start: string, end: string}>  $cycles
+     * @param  list<array{account_id: int, start: string, end: string, credit_costs?: array<string, string>}>  $cycles
      */
     protected function fakeUnreportedCycles(array $cycles = [], ?int $failure = null, int $limit = 500): void
     {
@@ -352,7 +352,10 @@ trait FakeLiggoId
             ));
             usort($unreported, fn (array $a, array $b): int => $a['end'] <=> $b['end']);
 
-            return Http::response(['cycles' => array_slice($unreported, 0, $limit)]);
+            return Http::response(['cycles' => array_map(
+                fn (array $cycle): array => [...$cycle, 'credit_costs' => (object) ($cycle['credit_costs'] ?? [])],
+                array_slice($unreported, 0, $limit),
+            )]);
         }]);
     }
 
@@ -367,17 +370,19 @@ trait FakeLiggoId
     }
 
     /**
-     * GET /v1/package de mentira: responde 200 com o pacote da conta (quota e preços, com os preços padrão do teste) e o
-     * ciclo de hoje, ou null nos dois. Sem $cycle, o ciclo é o mês do calendário de hoje em São Paulo. Com $failure
-     * (ex.: 503), responde com esse status. Chamado de novo, soma a conta e troca a falha (o Http::fake fica o primeiro).
+     * GET /v1/package de mentira: responde 200 com o pacote da conta (quota e preços, com os preços padrão do teste, e os
+     * créditos por tipo, {} se não vierem) e o ciclo de hoje, ou null nos dois. Sem $cycle, o ciclo é o mês do calendário
+     * de hoje em São Paulo. Com $failure (ex.: 503), responde com esse status. Chamado de novo, soma a conta e troca a
+     * falha (o Http::fake fica o primeiro).
      *
      * @param  array{start: string, end: string}|null  $cycle
+     * @param  array<string, string>  $creditCosts  pelo valor de UsageType, em texto com 4 casas ("0.2500")
      */
-    protected function fakePackage(int $accountId = 1, ?int $quota = 20000, ?int $failure = null, ?array $cycle = null): void
+    protected function fakePackage(int $accountId = 1, ?int $quota = 20000, ?int $failure = null, ?array $cycle = null, array $creditCosts = []): void
     {
         $month = CarbonImmutable::now('America/Sao_Paulo')->startOfMonth();
         $this->fakePackages[$accountId] = $quota === null ? null : [
-            'package' => ['quota' => $quota, 'price' => '490.00', 'on_demand_price' => '0.0350'],
+            'package' => ['quota' => $quota, 'price' => '490.00', 'on_demand_price' => '0.0350', 'credit_costs' => (object) $creditCosts],
             'cycle' => $cycle ?? ['start' => $month->toDateString(), 'end' => $month->addMonth()->toDateString()],
         ];
         $this->fakePackageFailure = $failure;

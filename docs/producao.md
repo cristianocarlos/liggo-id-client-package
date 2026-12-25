@@ -22,6 +22,9 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 ### Ciclo e pacote do dia (25/12/2026)
 - [ ] `LiggoIdClient::package()` passa a exigir o `cycle` na resposta do `GET /v1/package` (ADR 0012 do id/api): a API com ele precisa estar no ar antes do produto com esta versão do pacote, senão a tela de consumo do Sendo cai em "Liggo ID indisponível". Fixar nos produtos a versão do pacote que traz o ciclo (fonte: pedido do usuário, ADR 0012 do id/api).
 
+### Créditos por tipo de consumo (25/12/2026)
+- [ ] Nova tag do pacote com o enum `UsageType` e o `credit_costs` no `package()` e no `unreportedCycles()` (ADR 0034 do id/web), fixada no Sendo. A API do Liggo ID com o `credit_costs` vai no ar antes: o pacote aceita a resposta sem ele (lê como `{}`), mas aí o Sendo conta cada tipo a 1 crédito (fonte: pedido do usuário, ADR 0029 do sendo/web).
+
 ### Revisão de código (22/12/2026)
 - [ ] `LIGGO_ID_ISSUER` sem barra no fim (`https://id-api.liggo.pro`, não `https://id-api.liggo.pro/`): a API grava o `iss` sem a barra e o pacote compara o valor cru, então com a barra todo login cai em "Seu login não é mais válido" (fonte: revisão de código)
 
