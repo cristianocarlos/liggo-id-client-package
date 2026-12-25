@@ -152,16 +152,32 @@ $results = app(\Liggo\IdClient\LiggoIdClient::class)->reportUsage('2026-12-21', 
 
 A quantidade é em créditos, inteira ou com até 4 casas (`0.25`), e volta no resultado em texto com 4 casas (`"0.2500"`); o que vale um crédito (ex.: lead único no mês) é do produto. A API só aceita o dia anterior no fuso de São Paulo, até 1000 contas por chamada; mandar o mesmo dia de novo não grava duas vezes (`unchanged`, ou `updated` se a quantidade mudou). A recusa de uma conta (`rejected`) sai no resultado dela, não como exceção; lote recusado inteiro (422, `not_package_product` 403) ou falha viram `LiggoIdException`. Chame por um agendador, nunca no caminho de uma ação da pessoa. Nos testes, `fakeUsageReport($rejected, $failure)` do `FakeLiggoId` e `fakeUsageReportCalls()`.
 
-## Pacote ativo da conta
+## Pacote e ciclo de hoje da conta
 
-Para mostrar na tela quanto a conta já usou do pacote no mês, o produto consulta a quota do pacote ativo (ADR 0015 da API); o consumo ele conta sozinho:
+Para mostrar na tela quanto a conta já usou do pacote no ciclo, o produto consulta a quota e o ciclo de hoje (ADRs 0015 e 0016 da API); o consumo ele conta sozinho:
 
 ```php
 $package = app(\Liggo\IdClient\LiggoIdClient::class)->package($accountId);
-// ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350'], ou null sem pacote ativo
+// ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350', 'cycle' => ['start' => '2026-12-15', 'end' => '2027-01-15']]
+// ou null se a conta não contrata hoje
 ```
 
-O prazo de resposta é curto (3 s), porque a consulta roda na montagem da tela; guarde a resposta num cache curto, inclusive o `null` e a falha. Produto vendido por licença (`not_package_product` 403) ou falha viram `LiggoIdException`. Nos testes, `fakePackage($accountId, $quota, $failure)` do `FakeLiggoId` (`$quota` null = sem pacote).
+`end` é exclusivo: é o dia da renovação. O prazo de resposta é curto (3 s), porque a consulta roda na montagem da tela; guarde a resposta num cache curto, inclusive o `null` e a falha. Produto vendido por licença (`not_package_product` 403), resposta sem o ciclo ou falha viram `LiggoIdException`. Nos testes, `fakePackage($accountId, $quota, $failure, $cycle)` do `FakeLiggoId` (`$quota` null = sem pacote; sem `$cycle`, o mês do calendário de hoje).
+
+## Ciclos das contas num dia
+
+Para deduplicar o consumo pelo ciclo de cada conta (no Sendo, um lead conta uma vez por ciclo), o produto pergunta o ciclo de um lote de contas num dia (ADR 0016 da API):
+
+```php
+$cycles = app(\Liggo\IdClient\LiggoIdClient::class)->cycles('2026-12-20', [7, 9, 11]);
+// [
+//   7 => ['cycle' => ['start' => '2026-12-15', 'end' => '2027-01-15'], 'window' => ['start' => '2026-12-15', 'end' => '2027-01-15']],
+//   9 => ['cycle' => null, 'window' => ['start' => '2026-11-30', 'end' => '2026-12-30']],
+//   11 => ['cycle' => null, 'window' => null],
+// ]
+```
+
+Por `account_id`, na ordem enviada. `cycle` é `null` para a conta que não contratava no dia (ou cuja assinatura cancelada já tinha terminado). `window` é onde o produto deduplica o consumo: o ciclo, ou, para quem deixou de contratar e ainda consome, a janela mensal no ritmo do último ciclo que a conta teve; `null` se ela nunca teve ciclo até o dia. Se a renovação do Liggo ID ainda não rodou, vem o ciclo seguinte projetado, o mesmo que a renovação vai gravar. O dia não pode ser depois de hoje no fuso de São Paulo; até 1000 contas por chamada, cada uma uma vez só. Lote recusado (422, `not_package_product` 403) ou falha viram `LiggoIdException`. Nos testes, `fakeCycles($cycles, $failure, $windows)` do `FakeLiggoId` (conta fora de `$cycles` vem sem ciclo, com a janela de `$windows` ou `null`) e `fakeCyclesCalls()`.
 
 ## Testes do produto
 

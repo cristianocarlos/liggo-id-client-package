@@ -179,12 +179,12 @@ class LiggoIdClient
     }
 
     /**
-     * Pacote ativo da conta no produto vendido por pacote (ADR 0015 da API do Liggo ID): a quota do mês e os preços, ou
-     * null se a conta não tem pacote ativo (não contrata, ou o pacote foi desativado). O consumo é contado pelo produto.
-     * Com prazo curto, porque roda na montagem da tela. Produto vendido por licença (403 not_package_product) ou falha
-     * viram LiggoIdException.
+     * Pacote e ciclo de hoje da conta no produto vendido por pacote (ADRs 0015 e 0016 da API do Liggo ID): a quota, os
+     * preços e o ciclo ([start, end), end exclusivo: o dia da renovação), ou null se a conta não contrata hoje (não
+     * contrata, ou a assinatura cancelada já terminou). O consumo é contado pelo produto. Com prazo curto, porque roda
+     * na montagem da tela. Produto vendido por licença (403 not_package_product) ou falha viram LiggoIdException.
      *
-     * @return array{quota: int, price: string, on_demand_price: string}|null
+     * @return array{quota: int, price: string, on_demand_price: string, cycle: array{start: string, end: string}}|null
      */
     public function package(int $accountId): ?array
     {
@@ -212,7 +212,48 @@ class LiggoIdClient
             'quota' => $package['quota'],
             'price' => (string) ($package['price'] ?? ''),
             'on_demand_price' => (string) ($package['on_demand_price'] ?? ''),
+            'cycle' => $this->cycle($response->json('cycle')) ?? throw LiggoIdException::unexpectedResponse(),
         ];
+    }
+
+    /**
+     * Ciclo e janela de deduplicação de cada conta num dia, no produto vendido por pacote (ADR 0016 da API do Liggo ID):
+     * cycle é o ciclo do dia ou null para a conta que não contratava (ou cuja assinatura cancelada já tinha terminado);
+     * window é onde o produto deduplica o consumo, o ciclo ou, sem ele, a janela mensal no ritmo do último ciclo que a
+     * conta teve (null se nunca teve). Os dois em [start, end), end exclusivo (o dia da renovação). O dia não pode ser
+     * depois de hoje no fuso de São Paulo; até 1000 contas por chamada, cada uma uma vez só. Lote recusado (422, 403
+     * not_package_product) ou falha viram LiggoIdException.
+     *
+     * @param  string  $date  Dia, AAAA-MM-DD.
+     * @param  list<int>  $accountIds
+     * @return array<int, array{cycle: array{start: string, end: string}|null, window: array{start: string, end: string}|null}> por account_id, na ordem enviada
+     */
+    public function cycles(string $date, array $accountIds): array
+    {
+        $accounts = $this->asProduct('v1/cycles', ['date' => $date, 'account_ids' => array_values($accountIds)])->json('accounts');
+
+        if (! is_array($accounts) || ! array_is_list($accounts)) {
+            throw LiggoIdException::unexpectedResponse();
+        }
+
+        $cycles = [];
+
+        foreach ($accounts as $account) {
+            if (! is_array($account) || ! is_int($account['account_id'] ?? null) || ! array_key_exists('cycle', $account) || ! array_key_exists('window', $account)) {
+                throw LiggoIdException::unexpectedResponse();
+            }
+
+            $cycle = $this->cycle($account['cycle']);
+            $window = $this->cycle($account['window']);
+
+            if (($cycle === null && $account['cycle'] !== null) || ($window === null && $account['window'] !== null)) {
+                throw LiggoIdException::unexpectedResponse();
+            }
+
+            $cycles[$account['account_id']] = ['cycle' => $cycle, 'window' => $window];
+        }
+
+        return $cycles;
     }
 
     /**
@@ -370,6 +411,26 @@ class LiggoIdClient
         }
 
         return LoginStep::fromResponse($body);
+    }
+
+    /**
+     * Ciclo da resposta da API: null se não vier no formato {start, end} com datas AAAA-MM-DD.
+     *
+     * @return array{start: string, end: string}|null
+     */
+    private function cycle(mixed $cycle): ?array
+    {
+        if (! is_array($cycle)) {
+            return null;
+        }
+
+        foreach (['start', 'end'] as $key) {
+            if (! is_string($cycle[$key] ?? null) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $cycle[$key]) !== 1) {
+                return null;
+            }
+        }
+
+        return ['start' => $cycle['start'], 'end' => $cycle['end']];
     }
 
     /**

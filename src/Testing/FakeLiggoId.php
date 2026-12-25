@@ -2,6 +2,7 @@
 
 namespace Liggo\IdClient\Testing;
 
+use Carbon\CarbonImmutable;
 use Firebase\JWT\JWT;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -38,10 +39,10 @@ trait FakeLiggoId
     private ?array $fakeUsageReportState = null;
 
     /**
-     * Pacote ativo de cada conta no GET /v1/package de mentira (fakePackage), por account_id: null = sem pacote ativo.
+     * Pacote e ciclo de cada conta no GET /v1/package de mentira (fakePackage), por account_id: null = sem contrato hoje.
      * Conta fora da lista também vem sem pacote.
      *
-     * @var array<int, array{quota: int, price: string, on_demand_price: string}|null>
+     * @var array<int, array{package: array{quota: int, price: string, on_demand_price: string}, cycle: array{start: string, end: string}}|null>
      */
     private array $fakePackages = [];
 
@@ -50,6 +51,34 @@ trait FakeLiggoId
 
     /** O GET /v1/package de mentira já está no Http::fake. */
     private bool $fakePackageRegistered = false;
+
+    /**
+     * Ciclo de cada conta no POST /v1/cycles de mentira (fakeCycles), por account_id; conta fora da lista vem null.
+     *
+     * @var array<int, array{start: string, end: string}|null>
+     */
+    private array $fakeCycles = [];
+
+    /**
+     * Janela de cada conta sem ciclo no POST /v1/cycles de mentira (fakeCycles), por account_id; com ciclo, a janela é
+     * o ciclo.
+     *
+     * @var array<int, array{start: string, end: string}|null>
+     */
+    private array $fakeWindows = [];
+
+    /** Status de falha do POST /v1/cycles de mentira (null = responde normalmente). */
+    private ?int $fakeCyclesFailure = null;
+
+    /** O POST /v1/cycles de mentira já está no Http::fake. */
+    private bool $fakeCyclesRegistered = false;
+
+    /**
+     * Chamadas recebidas pelo POST /v1/cycles de mentira, na ordem em que chegaram.
+     *
+     * @var list<array{date: string, account_ids: list<int>}>
+     */
+    private array $fakeCyclesCalls = [];
 
     /** Par RSA gerado uma vez por processo (gerar é lento). */
     private static ?string $fakeLiggoIdPrivateKey = null;
@@ -265,7 +294,7 @@ trait FakeLiggoId
             return Http::response([
                 'date' => (string) $request['date'],
                 'results' => array_map(fn (array $account): array => in_array($account['account_id'], $rejected, true)
-                    ? [...$account, 'status' => 'rejected', 'error' => 'no_package', 'message' => 'A conta não tem pacote ativo neste produto, nem consumo gravado antes deste dia de onde copiar o pacote.']
+                    ? [...$account, 'status' => 'rejected', 'error' => 'no_package', 'message' => 'A conta não contratava pacote neste produto no dia, nem tem consumo gravado antes dele de onde copiar o pacote.']
                     : [...$account, 'status' => 'created', 'package' => ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350']],
                     $accounts),
             ]);
@@ -283,13 +312,19 @@ trait FakeLiggoId
     }
 
     /**
-     * GET /v1/package de mentira: responde 200 com o pacote da conta (quota e preços, com os preços padrão do teste) ou
-     * null. Com $failure (ex.: 503), responde com esse status. Chamado de novo, soma a conta e troca a falha (o Http::fake
-     * fica o primeiro).
+     * GET /v1/package de mentira: responde 200 com o pacote da conta (quota e preços, com os preços padrão do teste) e o
+     * ciclo de hoje, ou null nos dois. Sem $cycle, o ciclo é o mês do calendário de hoje em São Paulo. Com $failure
+     * (ex.: 503), responde com esse status. Chamado de novo, soma a conta e troca a falha (o Http::fake fica o primeiro).
+     *
+     * @param  array{start: string, end: string}|null  $cycle
      */
-    protected function fakePackage(int $accountId = 1, ?int $quota = 20000, ?int $failure = null): void
+    protected function fakePackage(int $accountId = 1, ?int $quota = 20000, ?int $failure = null, ?array $cycle = null): void
     {
-        $this->fakePackages[$accountId] = $quota === null ? null : ['quota' => $quota, 'price' => '490.00', 'on_demand_price' => '0.0350'];
+        $month = CarbonImmutable::now('America/Sao_Paulo')->startOfMonth();
+        $this->fakePackages[$accountId] = $quota === null ? null : [
+            'package' => ['quota' => $quota, 'price' => '490.00', 'on_demand_price' => '0.0350'],
+            'cycle' => $cycle ?? ['start' => $month->toDateString(), 'end' => $month->addMonth()->toDateString()],
+        ];
         $this->fakePackageFailure = $failure;
 
         if ($this->fakePackageRegistered) {
@@ -306,7 +341,59 @@ trait FakeLiggoId
             parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
             $accountId = (int) ($query['account_id'] ?? 0);
 
-            return Http::response(['account_id' => $accountId, 'package' => $this->fakePackages[$accountId] ?? null]);
+            $found = $this->fakePackages[$accountId] ?? null;
+
+            return Http::response(['account_id' => $accountId, 'package' => $found['package'] ?? null, 'cycle' => $found['cycle'] ?? null]);
         }]);
+    }
+
+    /**
+     * POST /v1/cycles de mentira: grava cada chamada (fakeCyclesCalls) e responde 200 com o ciclo de cada conta do lote,
+     * na ordem, ou null para a conta fora de $cycles (ou com null nele), e a janela: o ciclo, ou a de $windows para a
+     * conta sem ciclo (null se não estiver lá). Com $failure (ex.: 503), responde com esse status sem gravar a chamada.
+     * Chamado de novo, soma as contas e troca a falha (o Http::fake fica o primeiro).
+     *
+     * @param  array<int, array{start: string, end: string}|null>  $cycles  por account_id
+     * @param  array<int, array{start: string, end: string}|null>  $windows  por account_id, para as contas sem ciclo
+     */
+    protected function fakeCycles(array $cycles = [], ?int $failure = null, array $windows = []): void
+    {
+        $this->fakeCycles = array_replace($this->fakeCycles, $cycles);
+        $this->fakeWindows = array_replace($this->fakeWindows, $windows);
+        $this->fakeCyclesFailure = $failure;
+
+        if ($this->fakeCyclesRegistered) {
+            return;
+        }
+
+        $this->fakeCyclesRegistered = true;
+
+        Http::fake(['http://id-api.liggo-pro.test/v1/cycles' => function (Request $request) {
+            if ($this->fakeCyclesFailure !== null) {
+                return Http::response(['message' => 'O Liggo ID está indisponível.', 'error' => 'server_error'], $this->fakeCyclesFailure);
+            }
+
+            $accountIds = array_map(intval(...), (array) $request['account_ids']);
+            $this->fakeCyclesCalls[] = ['date' => (string) $request['date'], 'account_ids' => $accountIds];
+
+            return Http::response([
+                'date' => (string) $request['date'],
+                'accounts' => array_map(fn (int $accountId): array => [
+                    'account_id' => $accountId,
+                    'cycle' => $this->fakeCycles[$accountId] ?? null,
+                    'window' => $this->fakeCycles[$accountId] ?? $this->fakeWindows[$accountId] ?? null,
+                ], $accountIds),
+            ]);
+        }]);
+    }
+
+    /**
+     * Chamadas recebidas pelo POST /v1/cycles de mentira, na ordem em que chegaram.
+     *
+     * @return list<array{date: string, account_ids: list<int>}>
+     */
+    protected function fakeCyclesCalls(): array
+    {
+        return $this->fakeCyclesCalls;
     }
 }
