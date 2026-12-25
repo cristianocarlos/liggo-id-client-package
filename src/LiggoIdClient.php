@@ -140,7 +140,7 @@ class LiggoIdClient
 
     /**
      * Report de uso por ciclo encerrado do produto vendido por pacote (ADR 0013 da API do Liggo ID): o consumo de cada
-     * ciclo, em créditos, identificado pela conta e pelo primeiro dia (start, como unreportedCycles devolve). Até 1000
+     * ciclo, em créditos, identificado pela conta e pelo primeiro dia (start, como unreportedCycles devolve). Até 500
      * ciclos por chamada; mandar de novo não tem efeito, e outro consumo para o mesmo ciclo troca o anterior. Devolve o
      * resultado de cada ciclo, na ordem enviada: created, updated, unchanged ou rejected (com error e message:
      * unknown_cycle, cycle_not_ended); a recusa de um ciclo não é exceção. Lote recusado inteiro (422, 403
@@ -176,7 +176,7 @@ class LiggoIdClient
 
     /**
      * Ciclos encerrados sem report de uso do produto vendido por pacote (ADR 0012 da API do Liggo ID): os que
-     * terminaram até o dia (end <= until, end exclusivo) e ainda não têm report, do mais antigo, até 1000. O dia não
+     * terminaram até o dia (end <= until, end exclusivo) e ainda não têm report, do mais antigo, até 500. O dia não
      * pode ser depois de hoje no fuso de São Paulo. Produto vendido por licença (403 not_package_product), dia recusado
      * (422) ou falha viram LiggoIdException.
      *

@@ -326,7 +326,7 @@ trait FakeLiggoId
      *
      * @param  list<array{account_id: int, start: string, end: string}>  $cycles
      */
-    protected function fakeUnreportedCycles(array $cycles = [], ?int $failure = null, int $limit = 1000): void
+    protected function fakeUnreportedCycles(array $cycles = [], ?int $failure = null, int $limit = 500): void
     {
         array_push($this->fakeEndedCycles, ...$cycles);
         $this->fakeUnreportedCyclesFailure = $failure;
