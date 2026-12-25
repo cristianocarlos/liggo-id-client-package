@@ -294,7 +294,7 @@ trait FakeLiggoId
             return Http::response([
                 'date' => (string) $request['date'],
                 'results' => array_map(fn (array $account): array => in_array($account['account_id'], $rejected, true)
-                    ? [...$account, 'status' => 'rejected', 'error' => 'no_package', 'message' => 'A conta não contratava pacote neste produto no dia, nem tem consumo gravado antes dele de onde copiar o pacote.']
+                    ? [...$account, 'status' => 'rejected', 'error' => 'no_package', 'message' => 'A conta não contratava pacote neste produto no dia, nem antes dele.']
                     : [...$account, 'status' => 'created', 'package' => ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350']],
                     $accounts),
             ]);
