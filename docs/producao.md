@@ -16,6 +16,9 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 ### Report de uso por ciclo encerrado (25/12/2026)
 - [ ] Nova tag do pacote com o `LiggoIdClient::unreportedCycles` (`GET /v1/cycles/unreported`) e o `LiggoIdClient::reportUsage` por ciclo (`POST /v1/usage-report`), fixada no Sendo, que os usa no agendador (ADR 0027 do sendo/web). O `cycles()` saiu. A API do Liggo ID com os dois endpoints vai no ar antes do produto (ADRs 0012 e 0013 de lá) (fonte: pedido do usuário).
 
+### Consumo parcial do ciclo em curso (25/12/2026)
+- [ ] Nova tag do pacote com `LiggoIdClient::openCycles()` (`GET /v1/cycles/open`), `LiggoIdClient::reportPartialUsage()` (`POST /v1/partial-usage`) e o `fakeOpenCycles()` do `FakeLiggoId`, fixada no Sendo, que os usa no agendador (ADR 0030 do sendo/web). A API do Liggo ID com os dois endpoints vai no ar antes (ADR 0017 de lá) (fonte: pedido do usuário).
+
 ### Pacote ativo da conta (22/12/2026)
 - [ ] `LiggoIdClient::package()` chama o `GET /v1/package` do id/api (ADR 0014 de lá): a API com ele precisa estar no ar antes do produto que usa o método (o Sendo, na lateral e no Início). Fixar nos produtos a versão do pacote que traz o método (fonte: ADR 0027 do sendo/web).
 

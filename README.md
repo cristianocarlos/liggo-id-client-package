@@ -174,6 +174,19 @@ $package = app(\Liggo\IdClient\LiggoIdClient::class)->package($accountId);
 
 `end` é exclusivo: é o dia da renovação. O prazo de resposta é curto (3 s), porque a consulta roda na montagem da tela; guarde a resposta num cache curto, inclusive o `null` e a falha. Produto vendido por licença (`not_package_product` 403), resposta sem o ciclo ou falha viram `LiggoIdException`. Nos testes, `fakePackage($accountId, $quota, $failure, $cycle, $creditCosts)` do `FakeLiggoId` (`$quota` null = sem pacote; sem `$cycle`, o mês do calendário de hoje; sem `$creditCosts`, `{}`).
 
+## Consumo parcial do ciclo em curso
+
+Para o Painel do Ward avisar que um pacote vai estourar, o produto manda uma vez por dia quanto cada conta já consumiu no ciclo em curso (ADR 0017 da API do Liggo ID):
+
+```php
+$cycles = $client->openCycles();
+$results = $client->reportPartialUsage([
+    ['account_id' => 42, 'start' => '2026-12-15', 'quantity' => 1200.25],
+]);
+```
+
+`openCycles()` devolve os ciclos em curso que ainda não receberam o parcial de hoje, até 500, cada um com o `credit_costs` dele; quem recebe sai da lista até o dia seguinte, então mande e pergunte de novo até a lista vir vazia ou nenhum ciclo da página ser gravado. No `reportPartialUsage`, a quantidade segue as regras do `reportUsage`, sem `details`; o resultado é `recorded` ou `rejected` (`unknown_cycle`, `cycle_ended`). Só o último envio vale, e o parcial não entra na cobrança: o consumo do ciclo continua indo pelo `reportUsage` depois do fim. Nos testes, `fakeOpenCycles($cycles, $failure)` do `FakeLiggoId`; as chamadas ficam em `fakePartialUsageCalls()`.
+
 ## Créditos por tipo de consumo
 
 Cada pacote diz quantos créditos gasta cada tipo de consumo (ADR 0034 do /web do Liggo ID), no `credit_costs` do `package()` e de cada ciclo do `unreportedCycles()`: as chaves são os valores do enum `Liggo\IdClient\UsageType` (`marketing`, mensagens de marketing e e-mail marketing; `transactional`, e-mail transacional; `utility`, mensagem de utilidade), e os valores, créditos em texto com 4 casas (`"0.2500"`). Faça a conta com `bcmath`, nunca com `float`. Tipo que o pacote não usa não vem; o objeto vazio é o pacote que não diferencia tipos. O Liggo ID só recebe o total em créditos no `reportUsage`; como contar cada tipo é do produto.

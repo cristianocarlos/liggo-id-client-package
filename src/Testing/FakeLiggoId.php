@@ -67,6 +67,34 @@ trait FakeLiggoId
     private array $fakeUnreportedCyclesCalls = [];
 
     /**
+     * Ciclos em curso do GET /v1/cycles/open de mentira (fakeOpenCycles): saem da lista depois de receberem o parcial
+     * no /v1/partial-usage de mentira.
+     *
+     * @var list<array{account_id: int, start: string, end: string, credit_costs?: array<string, string>}>
+     */
+    private array $fakeOpenCycles = [];
+
+    /** O GET /v1/cycles/open e o POST /v1/partial-usage de mentira já estão no Http::fake. */
+    private bool $fakeOpenCyclesRegistered = false;
+
+    /** Status de falha do /v1/cycles/open e do /v1/partial-usage de mentira (null = respondem normalmente). */
+    private ?int $fakeOpenCyclesFailure = null;
+
+    /**
+     * Consumo parcial recebido pelo /v1/partial-usage de mentira, por "account_id|start" (o último de cada ciclo).
+     *
+     * @var array<string, string>
+     */
+    private array $fakePartialUsage = [];
+
+    /**
+     * Chamadas recebidas pelo POST /v1/partial-usage de mentira, na ordem em que chegaram.
+     *
+     * @var list<list<array{account_id: int, start: string, quantity: int|float}>>
+     */
+    private array $fakePartialUsageCalls = [];
+
+    /**
      * Pacote e ciclo de cada conta no GET /v1/package de mentira (fakePackage), por account_id: null = sem contrato hoje.
      * Conta fora da lista também vem sem pacote.
      *
@@ -367,6 +395,76 @@ trait FakeLiggoId
     protected function fakeUnreportedCyclesCalls(): array
     {
         return $this->fakeUnreportedCyclesCalls;
+    }
+
+    /**
+     * GET /v1/cycles/open e POST /v1/partial-usage de mentira: a lista responde com os ciclos de $cycles que ainda não
+     * receberam parcial (cada um com o credit_costs dele, {} se não vier), até $limit; o envio grava cada chamada
+     * (fakePartialUsageCalls) e responde recorded para os ciclos da lista e rejected unknown_cycle para os outros. Com
+     * $failure (ex.: 503), os dois respondem com esse status. Chamado de novo, soma os ciclos e troca a falha.
+     *
+     * @param  list<array{account_id: int, start: string, end: string, credit_costs?: array<string, string>}>  $cycles
+     */
+    protected function fakeOpenCycles(array $cycles = [], ?int $failure = null, int $limit = 500): void
+    {
+        array_push($this->fakeOpenCycles, ...$cycles);
+        $this->fakeOpenCyclesFailure = $failure;
+
+        if ($this->fakeOpenCyclesRegistered) {
+            return;
+        }
+
+        $this->fakeOpenCyclesRegistered = true;
+        $unavailable = fn () => Http::response(['message' => 'O Liggo ID está indisponível.', 'error' => 'server_error'], $this->fakeOpenCyclesFailure);
+
+        Http::fake([
+            'http://id-api.liggo-pro.test/v1/cycles/open*' => function () use ($limit, $unavailable) {
+                if ($this->fakeOpenCyclesFailure !== null) {
+                    return $unavailable();
+                }
+
+                $open = array_values(array_filter(
+                    $this->fakeOpenCycles,
+                    fn (array $cycle): bool => ! isset($this->fakePartialUsage[$cycle['account_id'].'|'.$cycle['start']]),
+                ));
+
+                return Http::response(['cycles' => array_map(
+                    fn (array $cycle): array => [...$cycle, 'credit_costs' => (object) ($cycle['credit_costs'] ?? [])],
+                    array_slice($open, 0, $limit),
+                )]);
+            },
+            'http://id-api.liggo-pro.test/v1/partial-usage' => function (Request $request) use ($unavailable) {
+                if ($this->fakeOpenCyclesFailure !== null) {
+                    return $unavailable();
+                }
+
+                $cycles = array_map(fn (array $cycle): array => [...$cycle, 'account_id' => (int) $cycle['account_id']], (array) $request['cycles']);
+                $this->fakePartialUsageCalls[] = $cycles;
+
+                return Http::response(['results' => array_map(function (array $cycle): array {
+                    $result = ['account_id' => $cycle['account_id'], 'start' => (string) $cycle['start'], 'quantity' => number_format($cycle['quantity'], 4, '.', '')];
+                    $known = array_filter($this->fakeOpenCycles, fn (array $open): bool => $open['account_id'] === $cycle['account_id'] && $open['start'] === $result['start']);
+
+                    if ($known === []) {
+                        return [...$result, 'status' => 'rejected', 'error' => 'unknown_cycle', 'message' => 'A conta não tem ciclo neste produto com esse início.'];
+                    }
+
+                    $this->fakePartialUsage[$cycle['account_id'].'|'.$result['start']] = $result['quantity'];
+
+                    return [...$result, 'status' => 'recorded', 'end' => reset($known)['end'], 'quota' => 20000];
+                }, $cycles)]);
+            },
+        ]);
+    }
+
+    /**
+     * Chamadas recebidas pelo POST /v1/partial-usage de mentira, com os ciclos de cada uma, na ordem em que chegaram.
+     *
+     * @return list<list<array{account_id: int, start: string, quantity: int|float}>>
+     */
+    protected function fakePartialUsageCalls(): array
+    {
+        return $this->fakePartialUsageCalls;
     }
 
     /**

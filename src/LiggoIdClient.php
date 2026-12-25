@@ -208,6 +208,71 @@ class LiggoIdClient
     }
 
     /**
+     * Ciclos em curso do produto vendido por pacote que ainda não receberam o consumo parcial de hoje (ADR 0017 da API do
+     * Liggo ID), até 500. Quem recebe o parcial sai da lista até o dia seguinte: mande e pergunte de novo até a lista vir
+     * vazia. Cada ciclo vem com os créditos por tipo de consumo dele (credit_costs). Produto vendido por licença (403
+     * not_package_product) ou falha viram LiggoIdException.
+     *
+     * @return list<array{account_id: int, start: string, end: string, credit_costs: array<string, string>}>
+     */
+    public function openCycles(): array
+    {
+        $path = 'v1/cycles/open';
+        $cycles = $this->send(fn (): Response => $this->http(withCredentials: true)
+            ->withBasicAuth((string) config('liggo-id.client_id'), (string) config('liggo-id.client_secret'))
+            ->get($path), $path)->json('cycles');
+
+        if (! is_array($cycles) || ! array_is_list($cycles)) {
+            throw LiggoIdException::unexpectedResponse();
+        }
+
+        return array_map(function (mixed $item): array {
+            $cycle = $this->cycle($item);
+
+            if ($cycle === null || ! is_int($item['account_id'] ?? null)) {
+                throw LiggoIdException::unexpectedResponse();
+            }
+
+            return ['account_id' => $item['account_id'], ...$cycle, 'credit_costs' => $this->creditCosts($item['credit_costs'] ?? [])];
+        }, $cycles);
+    }
+
+    /**
+     * Consumo parcial do ciclo em curso (ADR 0017 da API do Liggo ID): quanto cada conta já consumiu no ciclo que ainda
+     * não terminou, em créditos, identificado pela conta e pelo primeiro dia (start, como openCycles devolve). Só o
+     * último envio vale, e não entra na cobrança: o consumo do ciclo continua indo pelo reportUsage depois do fim. Até
+     * 500 ciclos por chamada. Devolve o resultado de cada ciclo, na ordem enviada: recorded ou rejected (com error e
+     * message: unknown_cycle, cycle_ended); a recusa de um ciclo não é exceção. Lote recusado inteiro (422, 403
+     * not_package_product) ou falha viram LiggoIdException.
+     *
+     * @param  list<array{account_id: int, start: string, quantity: int|float}>  $cycles  quantity inteiro ou com até 4 casas
+     * @return list<array{account_id: int, start: string, status: string, quantity: string, error?: string, message?: string}>
+     */
+    public function reportPartialUsage(array $cycles): array
+    {
+        $results = $this->asProduct('v1/partial-usage', ['cycles' => array_values($cycles)])->json('results');
+
+        if (! is_array($results) || ! array_is_list($results)) {
+            throw LiggoIdException::unexpectedResponse();
+        }
+
+        return array_map(function (mixed $result): array {
+            if (! is_array($result) || ! is_int($result['account_id'] ?? null) || ! is_string($result['start'] ?? null) || ! is_string($result['status'] ?? null)) {
+                throw LiggoIdException::unexpectedResponse();
+            }
+
+            return array_filter([
+                'account_id' => $result['account_id'],
+                'start' => $result['start'],
+                'status' => $result['status'],
+                'quantity' => (string) ($result['quantity'] ?? '0.0000'),
+                'error' => isset($result['error']) ? (string) $result['error'] : null,
+                'message' => isset($result['message']) ? (string) $result['message'] : null,
+            ], fn (mixed $value): bool => $value !== null);
+        }, $results);
+    }
+
+    /**
      * Pacote e ciclo de hoje da conta no produto vendido por pacote (ADRs 0014 e 0012 da API do Liggo ID): a quota, os
      * preços e o ciclo ([start, end), end exclusivo: o dia da renovação), ou null se a conta não contrata hoje (não
      * contrata, ou a assinatura cancelada já terminou). O consumo é contado pelo produto, com os créditos por tipo de
