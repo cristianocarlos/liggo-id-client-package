@@ -11,7 +11,7 @@ As decisões estão no ADR 0004 do Sendo (`../../sendo/web/docs/adr/0004-liggo-i
 
 ## Requisitos do produto
 
-Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o alias `@` para `resources/js`), como o Sendo. Espaçamentos no grid de 4px, abaixo de 8px livre (ADR 0024 do Sendo e 0027 do Liggo ID).
+Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o alias `@` para `resources/js`), como o Sendo. Espaçamentos no grid de 4px, abaixo de 8px livre (ADR 0014 do Sendo e 0032 do Liggo ID).
 
 ## Instalar num produto
 
@@ -127,11 +127,11 @@ Identifique a pessoa pelo `sub` do token (e a conta pelo `account_id`), nunca pe
 
 ## O que fica no produto
 
-Marca, cor de destaque, fontes, favicon, título, o layout interno (menu, lateral), o tema claro/escuro (ADR 0008 do Sendo) e as telas do próprio produto. Ações sensíveis conferem o escopo na hora com `LiggoIdClient::authorize()`.
+Marca, cor de destaque, fontes, favicon, título, o layout interno (menu, lateral), o tema claro/escuro (ADR 0011 do Sendo) e as telas do próprio produto. Ações sensíveis conferem o escopo na hora com `LiggoIdClient::authorize()`.
 
 ## API do produto chamada pelo cliente
 
-Quando o sistema do cliente chama a API de um produto (ex.: a Sendo API), ele se identifica com a **chave de integração da conta** naquele produto (`lgc_…` e `lgcs_…`), que o gestor gera na tela Produtos da gestão da conta (ADR 0018 do /web). A API do produto pergunta ao Liggo ID de que conta ela é:
+Quando o sistema do cliente chama a API de um produto (ex.: a Sendo API), ele se identifica com a **chave de integração da conta** naquele produto (`lgc_…` e `lgcs_…`), que o gestor gera na tela Produtos da gestão da conta (ADR 0019 do /web). A API do produto pergunta ao Liggo ID de que conta ela é:
 
 ```php
 $account = app(\Liggo\IdClient\LiggoIdClient::class)->verifyIntegrationKey($clientId, $clientSecret);   // ['id' => 1, 'name' => '…']
@@ -143,7 +143,7 @@ Uma API só de backend usa só o `LiggoIdClient` e o `FakeLiggoId`: sem `LiggoId
 
 ## Report diário de uso
 
-Produto vendido por pacote (Sendo, Voko, Emisio; ADR 0016 do /web) informa, depois da meia-noite, quanto cada conta consumiu no dia anterior (ADR 0014 da API), com as credenciais do produto:
+Produto vendido por pacote (Sendo, Voko, Emisio; ADR 0017 do /web) informa, depois da meia-noite, quanto cada conta consumiu no dia anterior (ADR 0013 da API), com as credenciais do produto:
 
 ```php
 $results = app(\Liggo\IdClient\LiggoIdClient::class)->reportUsage('2026-12-21', [1 => 120, 2 => 35.25]);
@@ -154,7 +154,7 @@ A quantidade é em créditos, inteira ou com até 4 casas (`0.25`), e volta no r
 
 ## Pacote e ciclo de hoje da conta
 
-Para mostrar na tela quanto a conta já usou do pacote no ciclo, o produto consulta a quota e o ciclo de hoje (ADRs 0015 e 0016 da API); o consumo ele conta sozinho:
+Para mostrar na tela quanto a conta já usou do pacote no ciclo, o produto consulta a quota e o ciclo de hoje (ADRs 0014 e 0012 da API); o consumo ele conta sozinho:
 
 ```php
 $package = app(\Liggo\IdClient\LiggoIdClient::class)->package($accountId);
@@ -166,7 +166,7 @@ $package = app(\Liggo\IdClient\LiggoIdClient::class)->package($accountId);
 
 ## Ciclos das contas num dia
 
-Para deduplicar o consumo pelo ciclo de cada conta (no Sendo, um lead conta uma vez por ciclo), o produto pergunta o ciclo de um lote de contas num dia (ADR 0016 da API):
+Para deduplicar o consumo pelo ciclo de cada conta (no Sendo, um lead conta uma vez por ciclo), o produto pergunta o ciclo de um lote de contas num dia (ADR 0012 da API):
 
 ```php
 $cycles = app(\Liggo\IdClient\LiggoIdClient::class)->cycles('2026-12-20', [7, 9, 11]);

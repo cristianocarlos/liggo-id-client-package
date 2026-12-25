@@ -1,8 +1,8 @@
 /*
- * Base de cores comum dos produtos Liggo (ADR 0007 do Sendo): papel branco, tinta #1A1C2E, cinzas, vermelho #D8343F,
+ * Base de cores comum dos produtos Liggo (ADR 0010 do Sendo): papel branco, tinta #1A1C2E, cinzas, vermelho #D8343F,
  * verde e âmbar, em claro e escuro (light-dark). O destaque é de cada produto: o app.css dele importa este arquivo
  * depois do tailwindcss e define --car, --car-ink, --tint e --soft.
- * O tema escolhido pela pessoa chega pelo atributo data-theme no <html> (ADR 0008 do Sendo).
+ * O tema escolhido pela pessoa chega pelo atributo data-theme no <html> (ADR 0011 do Sendo).
  */
 :root {
     color-scheme: light dark;

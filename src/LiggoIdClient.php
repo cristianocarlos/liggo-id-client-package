@@ -116,7 +116,7 @@ class LiggoIdClient
     }
 
     /**
-     * De que conta é a chave de integração que o sistema do cliente mandou à API do produto (ADR 0013 da API do Liggo
+     * De que conta é a chave de integração que o sistema do cliente mandou à API do produto (ADR 0011 da API do Liggo
      * ID): só vale para este produto, com a conta contratando e não suspensa. Recusa (invalid_integration_key, 401) ou
      * falha viram LiggoIdException.
      *
@@ -139,7 +139,7 @@ class LiggoIdClient
     }
 
     /**
-     * Report diário de uso do produto vendido por pacote (ADR 0014 da API do Liggo ID): quanto cada conta consumiu no
+     * Report diário de uso do produto vendido por pacote (ADR 0013 da API do Liggo ID): quanto cada conta consumiu no
      * dia, em créditos. A API só aceita o dia anterior no fuso de São Paulo, até 1000 contas por chamada, e
      * mandar o mesmo dia de novo não grava duas vezes. Devolve o resultado de cada conta, na ordem enviada: created,
      * updated, unchanged ou rejected (com error e message); a recusa de uma conta não é exceção. Lote recusado inteiro
@@ -179,7 +179,7 @@ class LiggoIdClient
     }
 
     /**
-     * Pacote e ciclo de hoje da conta no produto vendido por pacote (ADRs 0015 e 0016 da API do Liggo ID): a quota, os
+     * Pacote e ciclo de hoje da conta no produto vendido por pacote (ADRs 0014 e 0012 da API do Liggo ID): a quota, os
      * preços e o ciclo ([start, end), end exclusivo: o dia da renovação), ou null se a conta não contrata hoje (não
      * contrata, ou a assinatura cancelada já terminou). O consumo é contado pelo produto. Com prazo curto, porque roda
      * na montagem da tela. Produto vendido por licença (403 not_package_product) ou falha viram LiggoIdException.
@@ -217,7 +217,7 @@ class LiggoIdClient
     }
 
     /**
-     * Ciclo e janela de deduplicação de cada conta num dia, no produto vendido por pacote (ADR 0016 da API do Liggo ID):
+     * Ciclo e janela de deduplicação de cada conta num dia, no produto vendido por pacote (ADR 0012 da API do Liggo ID):
      * cycle é o ciclo do dia ou null para a conta que não contratava (ou cuja assinatura cancelada já tinha terminado);
      * window é onde o produto deduplica o consumo, o ciclo ou, sem ele, a janela mensal no ritmo do último ciclo que a
      * conta teve (null se nunca teve). Os dois em [start, end), end exclusivo (o dia da renovação). O dia não pode ser
