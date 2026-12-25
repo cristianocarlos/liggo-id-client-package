@@ -150,7 +150,7 @@ $results = app(\Liggo\IdClient\LiggoIdClient::class)->reportUsage('2026-12-21', 
 // [['account_id' => 1, 'status' => 'created', 'quantity' => '120.0000'], ['account_id' => 2, 'status' => 'rejected', 'quantity' => '35.2500', 'error' => 'no_package', 'message' => '…']]
 ```
 
-A quantidade é em créditos, inteira ou com até 4 casas (`0.25`), e volta no resultado em texto com 4 casas (`"0.2500"`); o que vale um crédito (ex.: lead único no mês) é do produto. A API só aceita o dia anterior no fuso de São Paulo, até 1000 contas por chamada; mandar o mesmo dia de novo não grava duas vezes (`unchanged`, ou `updated` se a quantidade mudou). A recusa de uma conta (`rejected`) sai no resultado dela, não como exceção; lote recusado inteiro (422, `not_package_product` 403) ou falha viram `LiggoIdException`. Chame por um agendador, nunca no caminho de uma ação da pessoa. Nos testes, `fakeUsageReport($rejected, $failure)` do `FakeLiggoId` e `fakeUsageReportCalls()`.
+A quantidade é em créditos, inteira ou com até 4 casas (`0.25`), e volta no resultado em texto com 4 casas (`"0.2500"`); o que vale um crédito (ex.: lead único no ciclo) é do produto. A API só aceita o dia anterior no fuso de São Paulo, até 1000 contas por chamada; mandar o mesmo dia de novo não grava duas vezes (`unchanged`, ou `updated` se a quantidade mudou). A recusa de uma conta (`rejected`) sai no resultado dela, não como exceção; lote recusado inteiro (422, `not_package_product` 403) ou falha viram `LiggoIdException`. Chame por um agendador, nunca no caminho de uma ação da pessoa. Nos testes, `fakeUsageReport($rejected, $failure)` do `FakeLiggoId` e `fakeUsageReportCalls()`.
 
 ## Pacote e ciclo de hoje da conta
 
