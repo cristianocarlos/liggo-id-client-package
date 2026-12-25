@@ -13,7 +13,7 @@ use RuntimeException;
 /**
  * Chamadas à API do Liggo ID. Os passos do login, o refresh e o "Esqueci minha senha" vão com as credenciais do
  * produto (Basic) e o IP da pessoa (user_ip); me e logout, com o access token (Bearer); authorize e
- * o Meu perfil, com o Bearer e as credenciais do produto no corpo. A chave de integração e o report diário de uso vão só
+ * o Meu perfil, com o Bearer e as credenciais do produto no corpo. A chave de integração e o report de uso vão só
  * com as credenciais do produto.
  * Recusas da API e falhas de conexão viram LiggoIdException (com os erros por campo, se a API validou). Resposta de
  * sucesso sem o corpo esperado (sem JSON, sem status) vira LiggoIdException passageira (unexpected_response, 502), não
@@ -139,43 +139,70 @@ class LiggoIdClient
     }
 
     /**
-     * Report diário de uso do produto vendido por pacote (ADR 0013 da API do Liggo ID): quanto cada conta consumiu no
-     * dia, em créditos. A API só aceita o dia anterior no fuso de São Paulo, até 1000 contas por chamada, e
-     * mandar o mesmo dia de novo não grava duas vezes. Devolve o resultado de cada conta, na ordem enviada: created,
-     * updated, unchanged ou rejected (com error e message); a recusa de uma conta não é exceção. Lote recusado inteiro
-     * (422, 403 not_package_product) ou falha viram LiggoIdException.
+     * Report de uso por ciclo encerrado do produto vendido por pacote (ADR 0013 da API do Liggo ID): o consumo de cada
+     * ciclo, em créditos, identificado pela conta e pelo primeiro dia (start, como unreportedCycles devolve). Até 1000
+     * ciclos por chamada; mandar de novo não tem efeito, e outro consumo para o mesmo ciclo troca o anterior. Devolve o
+     * resultado de cada ciclo, na ordem enviada: created, updated, unchanged ou rejected (com error e message:
+     * unknown_cycle, cycle_not_ended); a recusa de um ciclo não é exceção. Lote recusado inteiro (422, 403
+     * not_package_product) ou falha viram LiggoIdException.
      *
-     * @param  string  $date  Dia do consumo, AAAA-MM-DD.
-     * @param  array<int, int|float>  $quantities  Créditos do dia por account_id: inteiro ou com até 4 casas (0.25).
-     * @return list<array{account_id: int, status: string, quantity: string, error?: string, message?: string}> quantity em texto com 4 casas ("150.0000").
+     * @param  list<array{account_id: int, start: string, quantity: int|float, details?: array<mixed>|null}>  $cycles
+     *                                                                                                                 quantity inteiro ou com até 4 casas (0.25)
+     * @return list<array{account_id: int, start: string, status: string, quantity: string, error?: string, message?: string}> quantity em texto com 4 casas ("150.0000").
      */
-    public function reportUsage(string $date, array $quantities): array
+    public function reportUsage(array $cycles): array
     {
-        $accounts = [];
-
-        foreach ($quantities as $accountId => $quantity) {
-            $accounts[] = ['account_id' => $accountId, 'quantity' => $quantity];
-        }
-
-        $results = $this->asProduct('v1/usage-report', ['date' => $date, 'accounts' => $accounts])->json('results');
+        $results = $this->asProduct('v1/usage-report', ['cycles' => array_values($cycles)])->json('results');
 
         if (! is_array($results) || ! array_is_list($results)) {
             throw LiggoIdException::unexpectedResponse();
         }
 
         return array_map(function (mixed $result): array {
-            if (! is_array($result) || ! is_int($result['account_id'] ?? null) || ! is_string($result['status'] ?? null)) {
+            if (! is_array($result) || ! is_int($result['account_id'] ?? null) || ! is_string($result['start'] ?? null) || ! is_string($result['status'] ?? null)) {
                 throw LiggoIdException::unexpectedResponse();
             }
 
             return array_filter([
                 'account_id' => $result['account_id'],
+                'start' => $result['start'],
                 'status' => $result['status'],
                 'quantity' => (string) ($result['quantity'] ?? '0.0000'),
                 'error' => isset($result['error']) ? (string) $result['error'] : null,
                 'message' => isset($result['message']) ? (string) $result['message'] : null,
             ], fn (mixed $value): bool => $value !== null);
         }, $results);
+    }
+
+    /**
+     * Ciclos encerrados sem report de uso do produto vendido por pacote (ADR 0012 da API do Liggo ID): os que
+     * terminaram até o dia (end <= until, end exclusivo) e ainda não têm report, do mais antigo, até 1000. O dia não
+     * pode ser depois de hoje no fuso de São Paulo. Produto vendido por licença (403 not_package_product), dia recusado
+     * (422) ou falha viram LiggoIdException.
+     *
+     * @param  string  $until  AAAA-MM-DD.
+     * @return list<array{account_id: int, start: string, end: string}>
+     */
+    public function unreportedCycles(string $until): array
+    {
+        $path = 'v1/cycles/unreported';
+        $cycles = $this->send(fn (): Response => $this->http(withCredentials: true)
+            ->withBasicAuth((string) config('liggo-id.client_id'), (string) config('liggo-id.client_secret'))
+            ->get($path, ['until' => $until]), $path)->json('cycles');
+
+        if (! is_array($cycles) || ! array_is_list($cycles)) {
+            throw LiggoIdException::unexpectedResponse();
+        }
+
+        return array_map(function (mixed $item): array {
+            $cycle = $this->cycle($item);
+
+            if ($cycle === null || ! is_int($item['account_id'] ?? null)) {
+                throw LiggoIdException::unexpectedResponse();
+            }
+
+            return ['account_id' => $item['account_id'], ...$cycle];
+        }, $cycles);
     }
 
     /**
@@ -214,46 +241,6 @@ class LiggoIdClient
             'on_demand_price' => (string) ($package['on_demand_price'] ?? ''),
             'cycle' => $this->cycle($response->json('cycle')) ?? throw LiggoIdException::unexpectedResponse(),
         ];
-    }
-
-    /**
-     * Ciclo e janela de deduplicação de cada conta num dia, no produto vendido por pacote (ADR 0012 da API do Liggo ID):
-     * cycle é o ciclo do dia ou null para a conta que não contratava (ou cuja assinatura cancelada já tinha terminado);
-     * window é onde o produto deduplica o consumo, o ciclo ou, sem ele, a janela mensal no ritmo do último ciclo que a
-     * conta teve (null se nunca teve). Os dois em [start, end), end exclusivo (o dia da renovação). O dia não pode ser
-     * depois de hoje no fuso de São Paulo; até 1000 contas por chamada, cada uma uma vez só. Lote recusado (422, 403
-     * not_package_product) ou falha viram LiggoIdException.
-     *
-     * @param  string  $date  Dia, AAAA-MM-DD.
-     * @param  list<int>  $accountIds
-     * @return array<int, array{cycle: array{start: string, end: string}|null, window: array{start: string, end: string}|null}> por account_id, na ordem enviada
-     */
-    public function cycles(string $date, array $accountIds): array
-    {
-        $accounts = $this->asProduct('v1/cycles', ['date' => $date, 'account_ids' => array_values($accountIds)])->json('accounts');
-
-        if (! is_array($accounts) || ! array_is_list($accounts)) {
-            throw LiggoIdException::unexpectedResponse();
-        }
-
-        $cycles = [];
-
-        foreach ($accounts as $account) {
-            if (! is_array($account) || ! is_int($account['account_id'] ?? null) || ! array_key_exists('cycle', $account) || ! array_key_exists('window', $account)) {
-                throw LiggoIdException::unexpectedResponse();
-            }
-
-            $cycle = $this->cycle($account['cycle']);
-            $window = $this->cycle($account['window']);
-
-            if (($cycle === null && $account['cycle'] !== null) || ($window === null && $account['window'] !== null)) {
-                throw LiggoIdException::unexpectedResponse();
-            }
-
-            $cycles[$account['account_id']] = ['cycle' => $cycle, 'window' => $window];
-        }
-
-        return $cycles;
     }
 
     /**

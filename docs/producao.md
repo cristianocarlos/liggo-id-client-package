@@ -13,14 +13,14 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 ### Testes do próprio pacote (README do Sendo)
 - [ ] Testes do pacote com Testbench quando entrar o segundo produto (README do Sendo). Até lá, o pacote é testado pelos testes do Sendo.
 
-### Report diário de uso (22/12/2026)
-- [ ] Nova tag do pacote com o `LiggoIdClient::reportUsage` (`POST /v1/usage-report`), fixada no Sendo, que o usa no agendador (ADR 0027 do sendo/web). A API do Liggo ID com o endpoint vai no ar antes do produto (ADR 0013 da API).
+### Report de uso por ciclo encerrado (25/12/2026)
+- [ ] Nova tag do pacote com o `LiggoIdClient::unreportedCycles` (`GET /v1/cycles/unreported`) e o `LiggoIdClient::reportUsage` por ciclo (`POST /v1/usage-report`), fixada no Sendo, que os usa no agendador (ADR 0027 do sendo/web). O `cycles()` saiu. A API do Liggo ID com os dois endpoints vai no ar antes do produto (ADRs 0012 e 0013 de lá) (fonte: pedido do usuário).
 
 ### Pacote ativo da conta (22/12/2026)
 - [ ] `LiggoIdClient::package()` chama o `GET /v1/package` do id/api (ADR 0014 de lá): a API com ele precisa estar no ar antes do produto que usa o método (o Sendo, na lateral e no Início). Fixar nos produtos a versão do pacote que traz o método (fonte: ADR 0027 do sendo/web).
 
 ### Ciclo e pacote do dia (25/12/2026)
-- [ ] `LiggoIdClient::package()` passa a exigir o `cycle` na resposta do `GET /v1/package`, e o `LiggoIdClient::cycles()` chama o `POST /v1/cycles` (ADR 0012 do id/api): a API com os dois precisa estar no ar antes do produto com esta versão do pacote, senão a tela de consumo do Sendo cai em "Liggo ID indisponível". Fixar nos produtos a versão do pacote que traz o ciclo (fonte: pedido do usuário, ADR 0012 do id/api).
+- [ ] `LiggoIdClient::package()` passa a exigir o `cycle` na resposta do `GET /v1/package` (ADR 0012 do id/api): a API com ele precisa estar no ar antes do produto com esta versão do pacote, senão a tela de consumo do Sendo cai em "Liggo ID indisponível". Fixar nos produtos a versão do pacote que traz o ciclo (fonte: pedido do usuário, ADR 0012 do id/api).
 
 ### Revisão de código (22/12/2026)
 - [ ] `LIGGO_ID_ISSUER` sem barra no fim (`https://id-api.liggo.pro`, não `https://id-api.liggo.pro/`): a API grava o `iss` sem a barra e o pacote compara o valor cru, então com a barra todo login cai em "Seu login não é mais válido" (fonte: revisão de código)
