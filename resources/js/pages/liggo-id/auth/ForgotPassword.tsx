@@ -13,7 +13,7 @@ export default function ForgotPassword() {
     return (
         <>
             <Head title="Esqueci minha senha" />
-            <AuthHeading title="Esqueci minha senha">Informe seu e-mail e receba um link para criar uma nova senha.</AuthHeading>
+            <AuthHeading title="Vamos criar uma senha nova">Informe o seu e-mail. Mandamos um link para você criar a senha nova.</AuthHeading>
 
             <form
                 noValidate
@@ -34,11 +34,11 @@ export default function ForgotPassword() {
                     onChange={(event) => form.setData('email', event.target.value)}
                     error={form.errors.email}
                 />
-                <SubmitButton disabled={form.processing}>Enviar link</SubmitButton>
+                <SubmitButton disabled={form.processing}>Enviar o link</SubmitButton>
             </form>
 
             <Link className="mt-5 inline-block text-[14px] font-semibold text-acao" href={login()}>
-                Voltar para o login
+                <span aria-hidden="true">←</span> Voltar para o login
             </Link>
         </>
     );

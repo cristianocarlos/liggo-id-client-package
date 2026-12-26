@@ -68,8 +68,8 @@
     --superficie: light-dark(#ffffff, var(--tinta-900));
     --superficie-sutil: light-dark(var(--tinta-100), #25273a);
     --borda: light-dark(var(--tinta-200), #34374b);
-    /* Bem mais suave que no guia (tinta 500 / 400), como no Liggo ID (ADR 0036 do id/web). */
-    --borda-controle: light-dark(#e4e5ee, #2a2d42);
+    /* Bem mais suave que no guia (tinta 500 / 400), como no Liggo ID (ADR 0036 do id/web); um pouco mais marcada desde 26/12/2026 (antes #e4e5ee / #2a2d42). */
+    --borda-controle: light-dark(#c8cbda, #41455f);
     --texto: light-dark(var(--tinta-900), #f1f1f6);
     --texto-suave: light-dark(var(--tinta-600), #b4b7c9);
     --destaque: light-dark(var(--tinta-900), var(--tinta-700));
@@ -104,6 +104,14 @@
     --sucesso: light-dark(var(--verde-600), var(--verde-400));
     --atencao: light-dark(var(--laranja-500), var(--laranja-400));
     --veu: var(--tinta-900);
+
+    /*
+     * Painel das telas de login (AuthLayout, ADR 0041 do id/web): degradê da cor do produto, do 600 ao 800 (no escuro,
+     * do 700 ao 900), com um brilho do 500 no canto de cima. Texto branco: o 600 de toda escala passa de 4,5:1.
+     */
+    --vitrine-inicio: light-dark(var(--produto-600), var(--produto-700));
+    --vitrine-fim: light-dark(var(--produto-800), var(--produto-900));
+    --vitrine-brilho: light-dark(color-mix(in srgb, var(--produto-500) 40%, transparent), color-mix(in srgb, var(--produto-600) 40%, transparent));
 }
 
 :root[data-theme='light'] {
@@ -147,6 +155,55 @@
     --color-sucesso: var(--sucesso);
     --color-atencao: var(--atencao);
     --color-veu: var(--veu);
+    --color-vitrine-inicio: var(--vitrine-inicio);
+    --color-vitrine-fim: var(--vitrine-fim);
+    --color-vitrine-brilho: var(--vitrine-brilho);
+}
+
+/*
+ * Nome do produto no painel do login na Gabarito, a fonte da palavra "Liggo" do logo (carregada pelo produto, no
+ * vite.config.ts; sem ela, a fonte do texto). Os quatro círculos da logo sobem pulando, um depois do outro, como no
+ * painel de boas-vindas da gestão da conta (ADR 0039 do id/web).
+ */
+@theme {
+    --font-marca: 'Gabarito', var(--font-sans);
+    --animate-circulo-pula: circulo-pula 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+
+    @keyframes circulo-pula {
+        from {
+            translate: 0 4px;
+            opacity: 0;
+        }
+    }
+}
+
+/*
+ * Estados dos campos (texto, combo, área de texto), como no protótipo _prototype/login-produtos.html do id/web: a
+ * borda escurece com o mouse em cima e, no foco, acende na cor de clique com um halo suave colado ao campo, no lugar
+ * do contorno afastado do :focus-visible. Com erro, a borda e o halo ficam na cor do erro. Num invólucro com o campo
+ * sem borda dentro, vale pelo foco de dentro (focus-within).
+ */
+@utility campo-estados {
+    transition:
+        border-color 150ms,
+        box-shadow 150ms;
+
+    &:hover:not(:disabled, :focus-within, [aria-invalid='true']) {
+        border-color: var(--texto-suave);
+    }
+
+    &:focus-within {
+        border-color: var(--acao);
+        outline: none;
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--foco) 22%, transparent);
+    }
+
+    &[aria-invalid='true']:focus-within {
+        border-color: var(--erro);
+        box-shadow:
+            inset 0 0 0 1px var(--erro),
+            0 0 0 4px color-mix(in srgb, var(--erro) 22%, transparent);
+    }
 }
 
 @layer base {

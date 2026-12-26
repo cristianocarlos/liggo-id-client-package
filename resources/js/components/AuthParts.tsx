@@ -22,7 +22,7 @@ export function AuthField({ label, error, id, className = '', ...input }: InputH
             <input
                 id={fieldId}
                 aria-invalid={error ? true : undefined}
-                className={`h-11 rounded-lg border border-borda-controle bg-superficie px-3 text-texto outline-none focus:border-acao aria-invalid:border-erro ${className}`}
+                className={`h-11 rounded-lg border campo-estados border-borda-controle bg-superficie px-3 text-texto aria-invalid:border-erro ${className}`}
                 {...input}
             />
             {error && <span className="text-[13px] text-erro-texto">{error}</span>}
@@ -85,7 +85,7 @@ export function PasswordField({ label, error, id, strengthMeter, ...input }: Pas
                     type={visible ? 'text' : 'password'}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={hintId}
-                    className="h-11 w-full rounded-lg border border-borda-controle bg-superficie px-3 pr-[84px] text-texto outline-none focus:border-acao aria-invalid:border-erro"
+                    className="h-11 w-full rounded-lg border campo-estados border-borda-controle bg-superficie px-3 pr-[84px] text-texto aria-invalid:border-erro"
                     {...input}
                 />
                 <button

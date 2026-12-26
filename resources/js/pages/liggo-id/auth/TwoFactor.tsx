@@ -12,7 +12,9 @@ export default function TwoFactor() {
     return (
         <>
             <Head title="Código de verificação" />
-            <AuthHeading title="Código de verificação">Digite o código de 6 dígitos do seu aplicativo autenticador.</AuthHeading>
+            <AuthHeading title="Só mais um passo">
+                Abra o aplicativo autenticador no celular e digite o código de 6 números que aparece para a Liggo.
+            </AuthHeading>
 
             <form
                 noValidate
@@ -27,7 +29,7 @@ export default function TwoFactor() {
             </form>
 
             <Link className="mt-5 inline-block text-[14px] font-semibold text-acao" href={login()}>
-                Voltar ao login
+                <span aria-hidden="true">←</span> Voltar para o login
             </Link>
         </>
     );

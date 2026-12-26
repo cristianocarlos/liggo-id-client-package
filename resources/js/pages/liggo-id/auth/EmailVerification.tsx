@@ -15,7 +15,7 @@ export default function EmailVerification() {
         <>
             <Head title="Confirme o seu e-mail" />
             <AuthHeading title="Confirme o seu e-mail">
-                Antes de configurar o 2FA, digite o código de 6 dígitos que enviamos para o seu e-mail. Ele vale por 10 minutos.
+                Antes de proteger o seu acesso, digite o código de 6 números que mandamos para o seu e-mail. Ele vale por 10 minutos.
             </AuthHeading>
 
             <form
@@ -49,7 +49,7 @@ export default function EmailVerification() {
                     {resendForm.processing ? 'Enviando…' : 'Enviar outro código'}
                 </button>
                 <Link className="text-acao" href={login()}>
-                    Voltar ao login
+                    <span aria-hidden="true">←</span> Voltar para o login
                 </Link>
             </div>
         </>

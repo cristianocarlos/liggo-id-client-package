@@ -49,6 +49,14 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
 5. `vite.config.ts`:
 
    ```ts
+   laravel({
+       // ...
+       fonts: [
+           // ...
+           // Nome do produto no painel do login (a fonte do logo; ADR 0041 do id/web).
+           bunny('Gabarito', { weights: [600] }),
+       ],
+   }),
    resolve: {
        alias: { '@liggo-id': fileURLToPath(new URL('./vendor/liggo/id-client/resources/js', import.meta.url)) },
        preserveSymlinks: true,
@@ -66,7 +74,12 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
    // Sem eager: cada tela é um pedaço do build, baixado quando abre (o liggoIdPages também é sem eager).
    const pages = { ...import.meta.glob('./pages/**/*.tsx'), ...liggoIdPages };
 
-   configureLiggoId({ productName: 'Voko', profileAvatar: (name) => <Avatar name={name} /> });
+   configureLiggoId({
+       productName: 'Voko',
+       // Frase embaixo do nome, no painel do login (opcional).
+       productTagline: 'As conversas com os seus clientes no WhatsApp, num lugar só.',
+       profileAvatar: (name) => <Avatar name={name} />,
+   });
 
    createInertiaApp({
        resolve: (name) => pages[`./pages/${name}.tsx`]() as never,
@@ -75,7 +88,7 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
    });
    ```
 
-   O `AuthLayout` do produto embrulha o do pacote com a marca: `<LiggoIdAuthLayout brand={<><Logo /> Liggo Voko</>}>`. O Meu perfil e o 403 abrem no layout interno do produto, que usa `@liggo-id/components/FlashNotice` e as rotas `@/routes/liggo-id` (`logout`, `profile.edit`).
+   O `AuthLayout` do produto embrulha o do pacote com a marca: `<LiggoIdAuthLayout brand={<><Logo /> Liggo Voko</>}>`. A marca vai sem cor própria (`currentColor`): fica branca no painel na cor do produto (ADR 0041 do id/web). O Meu perfil e o 403 abrem no layout interno do produto, que usa `@liggo-id/components/FlashNotice` e as rotas `@/routes/liggo-id` (`logout`, `profile.edit`).
 
 7. Tipos: o `SharedProps` do produto estende `LiggoIdSharedProps` (`@liggo-id/types`), e o `InertiaConfig` declara `flashDataType: { info?: string; error?: string }`.
 
