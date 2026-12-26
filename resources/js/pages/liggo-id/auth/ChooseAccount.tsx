@@ -27,7 +27,7 @@ export default function ChooseAccount({ accounts }: { accounts: AccountOption[] 
                         <button
                             type="button"
                             disabled={form.processing}
-                            className="flex w-full items-center gap-3 rounded-lg border border-line px-4 py-3 text-left transition-colors hover:border-car disabled:opacity-60"
+                            className="flex w-full items-center gap-3 rounded-lg border border-borda-controle px-4 py-3 text-left transition-colors hover:border-acao disabled:opacity-60"
                             onClick={() => {
                                 form.transform(() => ({ account_id: account.id }));
                                 form.submit(store());
@@ -38,9 +38,9 @@ export default function ChooseAccount({ accounts }: { accounts: AccountOption[] 
                     </li>
                 ))}
             </ul>
-            {form.errors.account_id && <p className="mt-3 text-[13px] text-red">{form.errors.account_id}</p>}
+            {form.errors.account_id && <p className="mt-3 text-[13px] text-erro-texto">{form.errors.account_id}</p>}
 
-            <Link className="mt-5 inline-block text-[14px] font-semibold text-car" href={login()}>
+            <Link className="mt-5 inline-block text-[14px] font-semibold text-acao" href={login()}>
                 Voltar ao login
             </Link>
         </>

@@ -39,7 +39,7 @@ export default function EmailVerification() {
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-[14px] font-semibold">
                 <button
                     type="button"
-                    className="cursor-pointer text-car disabled:cursor-default disabled:opacity-60"
+                    className="cursor-pointer text-acao disabled:cursor-default disabled:opacity-60"
                     disabled={resendForm.processing}
                     onClick={() => {
                         form.clearErrors();
@@ -48,7 +48,7 @@ export default function EmailVerification() {
                 >
                     {resendForm.processing ? 'Enviando…' : 'Enviar outro código'}
                 </button>
-                <Link className="text-car" href={login()}>
+                <Link className="text-acao" href={login()}>
                     Voltar ao login
                 </Link>
             </div>

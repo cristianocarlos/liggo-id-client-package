@@ -7,7 +7,7 @@ export function AuthHeading({ title, children }: { title: string; children?: Rea
     return (
         <div className="mb-6">
             <h1 className="text-[clamp(28px,3vw,36px)]">{title}</h1>
-            {children && <p className="mt-2 text-mut">{children}</p>}
+            {children && <p className="mt-2 text-texto-suave">{children}</p>}
         </div>
     );
 }
@@ -22,10 +22,10 @@ export function AuthField({ label, error, id, className = '', ...input }: InputH
             <input
                 id={fieldId}
                 aria-invalid={error ? true : undefined}
-                className={`h-11 rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-car aria-invalid:border-red ${className}`}
+                className={`h-11 rounded-lg border border-borda-controle bg-superficie px-3 text-texto outline-none focus:border-acao aria-invalid:border-erro ${className}`}
                 {...input}
             />
-            {error && <span className="text-[13px] text-red">{error}</span>}
+            {error && <span className="text-[13px] text-erro-texto">{error}</span>}
         </label>
     );
 }
@@ -85,20 +85,20 @@ export function PasswordField({ label, error, id, strengthMeter, ...input }: Pas
                     type={visible ? 'text' : 'password'}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={hintId}
-                    className="h-11 w-full rounded-lg border border-line bg-bg px-3 pr-[84px] text-ink outline-none focus:border-car aria-invalid:border-red"
+                    className="h-11 w-full rounded-lg border border-borda-controle bg-superficie px-3 pr-[84px] text-texto outline-none focus:border-acao aria-invalid:border-erro"
                     {...input}
                 />
                 <button
                     type="button"
                     onClick={() => setVisible((value) => !value)}
                     aria-controls={fieldId}
-                    className="absolute top-1/2 right-1.5 inline-flex min-h-8 -translate-y-1/2 items-center rounded-md px-2 text-[14px] font-semibold text-car hover:bg-tint"
+                    className="absolute top-1/2 right-1.5 inline-flex min-h-8 -translate-y-1/2 items-center rounded-md px-2 text-[14px] font-semibold text-acao hover:bg-selecao"
                 >
                     {visible ? 'Ocultar' : 'Mostrar'}
                 </button>
             </span>
             {strengthMeter && <PasswordStrengthMeter id={hintId} password={String(input.value ?? '')} personalWords={strengthMeter.personalWords} />}
-            {error && <span className="text-[13px] text-red">{error}</span>}
+            {error && <span className="text-[13px] text-erro-texto">{error}</span>}
         </div>
     );
 }
@@ -109,7 +109,7 @@ export function SubmitButton({ disabled, children }: { disabled?: boolean; child
         <button
             type="submit"
             disabled={disabled}
-            className="h-11 rounded-lg bg-car px-4 font-semibold text-car-ink transition-opacity disabled:opacity-60"
+            className="h-11 rounded-lg bg-acao px-4 font-semibold text-sobre-acao transition-opacity disabled:opacity-60"
         >
             {children}
         </button>

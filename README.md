@@ -86,11 +86,13 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
    @import '../../vendor/liggo/id-client/resources/css/theme.css';
    @source '../../vendor/liggo/id-client/resources/js';
 
+   /* A escala da cor do produto (ADR 0037 do id/web): os papéis de clique, seleção, foco, marca e gráfico saem dela. */
    :root {
-       --car: light-dark(#..., #...);      /* destaque do produto */
-       --car-ink: light-dark(#..., #...);
-       --tint: light-dark(#..., #...);
-       --soft: light-dark(#..., #...);
+       --produto-50: #...;
+       /* ... */
+       --produto-900: #...;
+       /* Só em produto de cor clara (mostarda, oliva): */
+       /* --sobre-marca: var(--tinta-900); */
    }
    ```
 
@@ -223,5 +225,5 @@ src/Testing/FakeLiggoId API de mentira para os testes dos produtos
 routes/liggo-id.php     rotas, carregadas por LiggoId::routes()
 config/liggo-id.php     API, credenciais do produto e home_route
 resources/js/           páginas liggo-id/*, AuthLayout, componentes dos formulários, options, types
-resources/css/theme.css base de cores comum
+resources/css/theme.css paleta da Liggo e papéis (bg-superficie, text-texto, bg-acao…)
 ```

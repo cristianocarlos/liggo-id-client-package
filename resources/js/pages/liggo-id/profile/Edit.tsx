@@ -37,7 +37,7 @@ export default function ProfileEdit({ profile, problem }: ProfileEditProps) {
             <>
                 <Head title="Meu perfil" />
                 <h1 className="text-[clamp(28px,3.4vw,36px)]">Meu perfil</h1>
-                <p role="alert" className="mt-4 max-w-[34em] text-mut">
+                <p role="alert" className="mt-4 max-w-[34em] text-texto-suave">
                     {problem} Recarregue a página para tentar de novo.
                 </p>
             </>
@@ -52,9 +52,9 @@ export default function ProfileEdit({ profile, problem }: ProfileEditProps) {
                 {liggoIdOptions().profileAvatar?.(profile.name)}
                 <div className="min-w-0">
                     <h1 className="text-[clamp(28px,3.4vw,38px)] [overflow-wrap:anywhere]">{profile.name}</h1>
-                    <p className="mt-1.5 text-[17px] [overflow-wrap:anywhere] text-ink">{profile.email}</p>
+                    <p className="mt-1.5 text-[17px] [overflow-wrap:anywhere] text-texto">{profile.email}</p>
                     {auth && (
-                        <p className="mt-1 text-[14px] text-mut">
+                        <p className="mt-1 text-[14px] text-texto-suave">
                             {auth.role} em {auth.account.name}.{' '}
                             {profile.mfa_enabled ? 'Verificação em duas etapas ligada.' : 'Verificação em duas etapas desligada.'}
                         </p>
@@ -62,7 +62,7 @@ export default function ProfileEdit({ profile, problem }: ProfileEditProps) {
                 </div>
             </header>
 
-            <p className="mt-7 max-w-[46rem] text-[14px] text-mut">
+            <p className="mt-7 max-w-[46rem] text-[14px] text-texto-suave">
                 Estes dados são do seu login Liggo ID: o que você trocar aqui vale em todos os produtos Liggo.
             </p>
 
@@ -78,12 +78,12 @@ export default function ProfileEdit({ profile, problem }: ProfileEditProps) {
 /** Bloco do perfil: título e explicação à esquerda, formulário à direita; empilha no celular. */
 function Section({ id, title, description, children }: { id: string; title: string; description: ReactNode; children: ReactNode }) {
     return (
-        <section aria-labelledby={id} className="grid gap-x-12 gap-y-4 border-t border-line py-8 md:grid-cols-[minmax(0,15rem)_minmax(0,28rem)]">
+        <section aria-labelledby={id} className="grid gap-x-12 gap-y-4 border-t border-borda py-8 md:grid-cols-[minmax(0,15rem)_minmax(0,28rem)]">
             <div>
                 <h2 id={id} className="text-[19px]">
                     {title}
                 </h2>
-                <p className="mt-1.5 text-[14px] text-mut">{description}</p>
+                <p className="mt-1.5 text-[14px] text-texto-suave">{description}</p>
             </div>
             <div className="min-w-0">{children}</div>
         </section>
@@ -158,7 +158,7 @@ function Email({ email, pending }: { email: string; pending: PendingEmail | null
             description="É com ele que você entra. O novo e-mail só passa a valer depois que você abrir o link que enviamos para ele."
         >
             {pending ? (
-                <div role="status" className="rounded-lg bg-tint px-4 py-4 text-[14px]">
+                <div role="status" className="rounded-lg bg-selecao px-4 py-4 text-[14px]">
                     {isExpired(pending.expires_at) ? (
                         <p className="[overflow-wrap:anywhere]">
                             O link para <strong className="font-semibold">{pending.email}</strong> venceu sem ser aberto. Reenvie para receber outro,
@@ -176,7 +176,7 @@ function Email({ email, pending }: { email: string; pending: PendingEmail | null
                         <button
                             type="button"
                             disabled={processing}
-                            className="font-semibold text-car disabled:opacity-60"
+                            className="font-semibold text-acao disabled:opacity-60"
                             onClick={() => router.visit(resendEmailChange(), visit)}
                         >
                             Reenviar link
@@ -184,7 +184,7 @@ function Email({ email, pending }: { email: string; pending: PendingEmail | null
                         <button
                             type="button"
                             disabled={processing}
-                            className="font-semibold text-mut hover:text-ink disabled:opacity-60"
+                            className="font-semibold text-texto-suave hover:text-texto disabled:opacity-60"
                             onClick={() => router.visit(cancelEmailChange(), visit)}
                         >
                             Cancelar troca

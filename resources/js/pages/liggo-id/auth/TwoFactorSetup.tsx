@@ -18,9 +18,9 @@ export default function TwoFactorSetup({ secret, qrCodeSvg }: { secret: string; 
 
             {/* O SVG vem da API do Liggo ID, fonte confiável. */}
             <div className="mx-auto mb-4 size-[200px] rounded-lg bg-white p-2 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qrCodeSvg }} />
-            <p className="mb-5 text-center text-[13px] text-mut">
+            <p className="mb-5 text-center text-[13px] text-texto-suave">
                 Sem câmera? Digite a chave:
-                <code className="mt-1 block font-mono text-[13px] tracking-wider break-all text-ink">{secret}</code>
+                <code className="mt-1 block font-mono text-[13px] tracking-wider break-all text-texto">{secret}</code>
             </p>
 
             <form
@@ -35,7 +35,7 @@ export default function TwoFactorSetup({ secret, qrCodeSvg }: { secret: string; 
                 <SubmitButton disabled={form.processing}>Ativar e entrar</SubmitButton>
             </form>
 
-            <Link className="mt-5 inline-block text-[14px] font-semibold text-car" href={login()}>
+            <Link className="mt-5 inline-block text-[14px] font-semibold text-acao" href={login()}>
                 Voltar ao login
             </Link>
         </>

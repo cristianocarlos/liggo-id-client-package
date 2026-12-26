@@ -1,18 +1,109 @@
 /*
- * Base de cores comum dos produtos Liggo (ADR 0010 do Sendo): papel branco, tinta #1A1C2E, cinzas, vermelho #D8343F,
- * verde e âmbar, em claro e escuro (light-dark). O destaque é de cada produto: o app.css dele importa este arquivo
- * depois do tailwindcss e define --car, --car-ink, --tint e --soft.
- * O tema escolhido pela pessoa chega pelo atributo data-theme no <html> (ADR 0011 do Sendo).
+ * Paleta da Liggo, comum dos produtos (ADR 0031 do Sendo; a mesma do Liggo ID, ADR 0036 e 0037 do id/web).
+ * Nos componentes, só os papéis (bg-superficie, text-texto-suave, border-borda-controle, bg-acao…), nunca um tom fixo.
+ *
+ * Cada produto define, no app.css dele, depois de importar este arquivo, a escala da sua cor, de --produto-50 a
+ * --produto-900; a cor de clique (acao), a seleção, o foco, a marca e os gráficos saem dela. Produto de cor clara
+ * troca também --sobre-marca para var(--tinta-900).
+ *
+ * Os papéis usam light-dark(): o tema segue o sistema, a menos que a pessoa escolha um (data-theme="light" ou "dark"
+ * no <html>, ADR 0011 do Sendo).
  */
 :root {
     color-scheme: light dark;
-    --bg: light-dark(#ffffff, #14151f);
-    --ink: light-dark(#1a1c2e, #e8e9f3);
-    --mut: light-dark(#62657a, #9a9db3);
-    --line: light-dark(#e4e5ee, #2a2d42);
-    --red: light-dark(#d8343f, #ff6b73);
-    --ok: light-dark(#17824e, #5fd39b);
-    --warn: light-dark(#9a6200, #f0b94d);
+
+    --tinta-50: #f5f6fe;
+    --tinta-100: #ebecf5;
+    --tinta-200: #d9dae3;
+    --tinta-300: #bcbfd5;
+    --tinta-400: #9497ab;
+    --tinta-500: #6d7083;
+    --tinta-600: #515466;
+    --tinta-700: #393c4d;
+    --tinta-800: #282a3a;
+    --tinta-900: #1a1c2e;
+    --petroleo-50: #ecf8fa;
+    --petroleo-100: #d5eff5;
+    --petroleo-200: #aedee8;
+    --petroleo-300: #7ec8d7;
+    --petroleo-400: #4cb2c5;
+    --petroleo-500: #0b8fa3;
+    --petroleo-600: #077383;
+    --petroleo-700: #035d6b;
+    --petroleo-800: #004550;
+    --petroleo-900: #022f36;
+    --laranja-50: #fef2ed;
+    --laranja-100: #ffe3d6;
+    --laranja-200: #fec6aa;
+    --laranja-300: #faa274;
+    --laranja-400: #ed8041;
+    --laranja-500: #e2702a;
+    --laranja-600: #a34702;
+    --laranja-700: #853901;
+    --laranja-800: #642901;
+    --laranja-900: #451a00;
+    --verde-50: #ecf9f0;
+    --verde-100: #d5f2de;
+    --verde-200: #aee3c0;
+    --verde-300: #7dd09c;
+    --verde-400: #4abb7b;
+    --verde-500: #1fa463;
+    --verde-600: #057a46;
+    --verde-700: #036338;
+    --verde-800: #014a28;
+    --verde-900: #00321a;
+    --ameixa-50: #fef1f6;
+    --ameixa-100: #fee0ec;
+    --ameixa-200: #fcc0d9;
+    --ameixa-300: #f39cc2;
+    --ameixa-400: #e479aa;
+    --ameixa-500: #b0457a;
+    --ameixa-600: #a03c6e;
+    --ameixa-700: #833059;
+    --ameixa-800: #622342;
+    --ameixa-900: #42172c;
+
+    /* Papéis do guia: light-dark(claro, escuro). Os de clique e seleção saem da escala do produto. */
+    --fundo: light-dark(#f6f6f8, #11121d);
+    --superficie: light-dark(#ffffff, var(--tinta-900));
+    --superficie-sutil: light-dark(var(--tinta-100), #25273a);
+    --borda: light-dark(var(--tinta-200), #34374b);
+    /* Bem mais suave que no guia (tinta 500 / 400), como no Liggo ID (ADR 0036 do id/web). */
+    --borda-controle: light-dark(#e4e5ee, #2a2d42);
+    --texto: light-dark(var(--tinta-900), #f1f1f6);
+    --texto-suave: light-dark(var(--tinta-600), #b4b7c9);
+    --destaque: light-dark(var(--tinta-900), var(--tinta-700));
+    --sobre-destaque: #ffffff;
+    --acao: light-dark(var(--produto-600), var(--produto-300));
+    --acao-cursor: light-dark(var(--produto-700), var(--produto-200));
+    --sobre-acao: light-dark(#ffffff, var(--tinta-900));
+    --foco: light-dark(var(--produto-500), var(--produto-300));
+    --selecao: light-dark(var(--produto-100), var(--produto-900));
+    --sobre-selecao: light-dark(var(--produto-700), var(--produto-200));
+    --sucesso-fundo: light-dark(var(--verde-100), var(--verde-900));
+    --sucesso-texto: light-dark(var(--verde-700), var(--verde-200));
+    --atencao-fundo: light-dark(var(--laranja-100), var(--laranja-900));
+    --atencao-texto: light-dark(var(--laranja-700), var(--laranja-200));
+    --informacao-fundo: light-dark(var(--petroleo-100), var(--petroleo-900));
+    --informacao-texto: light-dark(var(--petroleo-700), var(--petroleo-200));
+    --erro: light-dark(#c4261d, #ff9d92);
+    --sobre-erro: light-dark(#ffffff, var(--tinta-900));
+    --erro-fundo: light-dark(#fde7e4, #46120e);
+    --erro-texto: light-dark(#9c1c14, #ffb9b0);
+
+    /*
+     * Papéis que o guia não tem:
+     * - marca e sobre-marca: o tom 500 do produto, o da logo dele (símbolo, selo das iniciais, faixa de destaque).
+     * - grafico: barras e linhas na cor do produto.
+     * - sucesso e atencao: marcas cheias (barra de proporção, ponto, medidor de senha), sempre ao lado de uma palavra.
+     * - veu: fundo atrás de modais e sombras.
+     */
+    --marca: var(--produto-500);
+    --sobre-marca: #ffffff;
+    --grafico: light-dark(var(--produto-500), var(--produto-400));
+    --sucesso: light-dark(var(--verde-600), var(--verde-400));
+    --atencao: light-dark(var(--laranja-500), var(--laranja-400));
+    --veu: var(--tinta-900);
 }
 
 :root[data-theme='light'] {
@@ -23,24 +114,44 @@
     color-scheme: dark;
 }
 
-/* Classes do Tailwind usadas pelas telas do pacote e do produto (bg-car, text-mut, border-line...). */
+/* Classes do Tailwind usadas pelas telas do pacote e do produto. */
 @theme inline {
-    --color-bg: var(--bg);
-    --color-ink: var(--ink);
-    --color-mut: var(--mut);
-    --color-line: var(--line);
-    --color-soft: var(--soft);
-    --color-tint: var(--tint);
-    --color-car: var(--car);
-    --color-car-ink: var(--car-ink);
-    --color-red: var(--red);
-    --color-ok: var(--ok);
-    --color-warn: var(--warn);
+    --color-fundo: var(--fundo);
+    --color-superficie: var(--superficie);
+    --color-superficie-sutil: var(--superficie-sutil);
+    --color-borda: var(--borda);
+    --color-borda-controle: var(--borda-controle);
+    --color-texto: var(--texto);
+    --color-texto-suave: var(--texto-suave);
+    --color-destaque: var(--destaque);
+    --color-sobre-destaque: var(--sobre-destaque);
+    --color-acao: var(--acao);
+    --color-acao-cursor: var(--acao-cursor);
+    --color-sobre-acao: var(--sobre-acao);
+    --color-foco: var(--foco);
+    --color-selecao: var(--selecao);
+    --color-sobre-selecao: var(--sobre-selecao);
+    --color-sucesso-fundo: var(--sucesso-fundo);
+    --color-sucesso-texto: var(--sucesso-texto);
+    --color-atencao-fundo: var(--atencao-fundo);
+    --color-atencao-texto: var(--atencao-texto);
+    --color-informacao-fundo: var(--informacao-fundo);
+    --color-informacao-texto: var(--informacao-texto);
+    --color-erro: var(--erro);
+    --color-sobre-erro: var(--sobre-erro);
+    --color-erro-fundo: var(--erro-fundo);
+    --color-erro-texto: var(--erro-texto);
+    --color-marca: var(--marca);
+    --color-sobre-marca: var(--sobre-marca);
+    --color-grafico: var(--grafico);
+    --color-sucesso: var(--sucesso);
+    --color-atencao: var(--atencao);
+    --color-veu: var(--veu);
 }
 
 @layer base {
     :focus-visible {
-        outline: 2px solid var(--car);
+        outline: 3px solid var(--foco);
         outline-offset: 2px;
     }
 }

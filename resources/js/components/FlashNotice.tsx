@@ -11,7 +11,7 @@ export default function FlashNotice() {
     return (
         <div
             role={flash.error ? 'alert' : 'status'}
-            className={`mb-5 rounded-lg px-4 py-3 text-[14px] ${flash.error ? 'bg-red/10 text-red' : 'bg-tint text-ink'}`}
+            className={`mb-5 rounded-lg px-4 py-3 text-[14px] ${flash.error ? 'bg-erro-fundo text-erro-texto' : 'bg-selecao text-texto'}`}
         >
             {flash.error ?? flash.info}
         </div>

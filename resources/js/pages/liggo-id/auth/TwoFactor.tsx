@@ -26,7 +26,7 @@ export default function TwoFactor() {
                 <SubmitButton disabled={form.processing}>Confirmar</SubmitButton>
             </form>
 
-            <Link className="mt-5 inline-block text-[14px] font-semibold text-car" href={login()}>
+            <Link className="mt-5 inline-block text-[14px] font-semibold text-acao" href={login()}>
                 Voltar ao login
             </Link>
         </>

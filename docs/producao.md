@@ -13,6 +13,9 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 ### Testes do próprio pacote (README do Sendo)
 - [ ] Testes do pacote com Testbench quando entrar o segundo produto (README do Sendo). Até lá, o pacote é testado pelos testes do Sendo.
 
+### Paleta da Liggo no theme.css (25/12/2026)
+- [ ] O `theme.css` trocou as variáveis antigas (`--car`, `--ink`, `--mut`…) pelos papéis da paleta e pela escala `--produto-*`: todo produto que usa o pacote precisa da versão nova das telas e do `app.css` (no Sendo, ADR 0031) no mesmo deploy (fonte: ADR 0031 do Sendo, ADR 0037 do id/web).
+
 ### Report de uso por ciclo encerrado (25/12/2026)
 - [ ] Nova tag do pacote com o `LiggoIdClient::unreportedCycles` (`GET /v1/cycles/unreported`) e o `LiggoIdClient::reportUsage` por ciclo (`POST /v1/usage-report`), fixada no Sendo, que os usa no agendador (ADR 0027 do sendo/web). O `cycles()` saiu. A API do Liggo ID com os dois endpoints vai no ar antes do produto (ADRs 0012 e 0013 de lá) (fonte: pedido do usuário).
 

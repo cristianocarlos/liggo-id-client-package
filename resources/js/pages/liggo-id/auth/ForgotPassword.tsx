@@ -37,7 +37,7 @@ export default function ForgotPassword() {
                 <SubmitButton disabled={form.processing}>Enviar link</SubmitButton>
             </form>
 
-            <Link className="mt-5 inline-block text-[14px] font-semibold text-car" href={login()}>
+            <Link className="mt-5 inline-block text-[14px] font-semibold text-acao" href={login()}>
                 Voltar para o login
             </Link>
         </>
