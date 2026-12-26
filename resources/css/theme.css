@@ -1,5 +1,5 @@
 /*
- * Paleta da Liggo, comum dos produtos (ADR 0031 do Sendo; a mesma do Liggo ID, ADR 0036 e 0037 do id/web).
+ * Paleta da Liggo, comum dos produtos (ADR 0032 do Sendo; a mesma do Liggo ID, ADR 0036 e 0040 do id/web).
  * Nos componentes, só os papéis (bg-superficie, text-texto-suave, border-borda-controle, bg-acao…), nunca um tom fixo.
  *
  * Cada produto define, no app.css dele, depois de importar este arquivo, a escala da sua cor, de --produto-50 a
