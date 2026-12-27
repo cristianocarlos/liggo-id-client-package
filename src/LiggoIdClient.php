@@ -143,7 +143,7 @@ class LiggoIdClient
      * ciclo, em créditos, identificado pela conta e pelo primeiro dia (start, como unreportedCycles devolve). Até 500
      * ciclos por chamada; mandar de novo não tem efeito, e outro consumo para o mesmo ciclo troca o anterior. Devolve o
      * resultado de cada ciclo, na ordem enviada: created, updated, unchanged ou rejected (com error e message:
-     * unknown_cycle, cycle_not_ended); a recusa de um ciclo não é exceção. Lote recusado inteiro (422, 403
+     * unknown_cycle, cycle_not_ended, cycle_closed); a recusa de um ciclo não é exceção. Lote recusado inteiro (422, 403
      * not_package_product) ou falha viram LiggoIdException.
      *
      * @param  list<array{account_id: int, start: string, quantity: int|float, details?: array<mixed>|null}>  $cycles
