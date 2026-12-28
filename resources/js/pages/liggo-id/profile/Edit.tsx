@@ -16,7 +16,7 @@ interface PendingEmail {
 interface Profile {
     name: string;
     email: string;
-    mfa_enabled: boolean;
+    two_factor_enabled: boolean;
     pending_email: PendingEmail | null;
 }
 
@@ -56,7 +56,7 @@ export default function ProfileEdit({ profile, problem }: ProfileEditProps) {
                     {auth && (
                         <p className="mt-1 text-[14px] text-texto-suave">
                             {auth.role} em {auth.account.name}.{' '}
-                            {profile.mfa_enabled ? 'Verificação em duas etapas ligada.' : 'Verificação em duas etapas desligada.'}
+                            {profile.two_factor_enabled ? 'Verificação em duas etapas ligada.' : 'Verificação em duas etapas desligada.'}
                         </p>
                     )}
                 </div>

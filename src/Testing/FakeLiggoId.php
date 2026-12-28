@@ -317,21 +317,28 @@ trait FakeLiggoId
 
             return Http::response(['results' => array_map(function (array $cycle) use ($rejected): array {
                 // Como a API: os créditos voltam em texto com 4 casas.
-                $result = ['account_id' => $cycle['account_id'], 'start' => (string) $cycle['start'], 'quantity' => number_format($cycle['quantity'], 4, '.', '')];
+                $quantity = number_format($cycle['quantity'], 4, '.', '');
 
                 if (in_array($cycle['account_id'], $rejected, true)) {
-                    return [...$result, 'status' => 'rejected', 'error' => 'unknown_cycle', 'message' => 'A conta não tem ciclo neste produto com esse início.'];
+                    return self::fakeRejected($cycle, $quantity);
                 }
 
                 $key = $cycle['account_id'].'|'.$cycle['start'];
                 $status = match ($this->fakeReportedUsage[$key] ?? null) {
                     null => 'created',
-                    $result['quantity'] => 'unchanged',
+                    $quantity => 'unchanged',
                     default => 'updated',
                 };
-                $this->fakeReportedUsage[$key] = $result['quantity'];
+                $this->fakeReportedUsage[$key] = $quantity;
+                $ended = array_values(array_filter($this->fakeEndedCycles, fn (array $known): bool => $known['account_id'] === $cycle['account_id'] && $known['start'] === (string) $cycle['start']));
+                $end = $ended === [] ? CarbonImmutable::parse((string) $cycle['start'])->addMonthNoOverflow()->toDateString() : $ended[0]['end'];
 
-                return [...$result, 'status' => $status, 'package' => ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350', 'credit_costs' => (object) []]];
+                return [
+                    'account_id' => $cycle['account_id'],
+                    ...self::fakeCycleAndPackage(['start' => (string) $cycle['start'], 'end' => $end, ...($ended === [] ? [] : $ended[0])]),
+                    'status' => $status,
+                    'quantity' => $quantity,
+                ];
             }, $cycles)]);
         }]);
     }
@@ -381,7 +388,7 @@ trait FakeLiggoId
             usort($unreported, fn (array $a, array $b): int => $a['end'] <=> $b['end']);
 
             return Http::response(['cycles' => array_map(
-                fn (array $cycle): array => [...$cycle, 'credit_costs' => (object) ($cycle['credit_costs'] ?? [])],
+                fn (array $cycle): array => ['account_id' => $cycle['account_id'], ...self::fakeCycleAndPackage($cycle)],
                 array_slice($unreported, 0, $limit),
             )]);
         }]);
@@ -429,7 +436,7 @@ trait FakeLiggoId
                 ));
 
                 return Http::response(['cycles' => array_map(
-                    fn (array $cycle): array => [...$cycle, 'credit_costs' => (object) ($cycle['credit_costs'] ?? [])],
+                    fn (array $cycle): array => ['account_id' => $cycle['account_id'], ...self::fakeCycleAndPackage($cycle)],
                     array_slice($open, 0, $limit),
                 )]);
             },
@@ -442,16 +449,16 @@ trait FakeLiggoId
                 $this->fakePartialUsageCalls[] = $cycles;
 
                 return Http::response(['results' => array_map(function (array $cycle): array {
-                    $result = ['account_id' => $cycle['account_id'], 'start' => (string) $cycle['start'], 'quantity' => number_format($cycle['quantity'], 4, '.', '')];
-                    $known = array_filter($this->fakeOpenCycles, fn (array $open): bool => $open['account_id'] === $cycle['account_id'] && $open['start'] === $result['start']);
+                    $quantity = number_format($cycle['quantity'], 4, '.', '');
+                    $known = array_values(array_filter($this->fakeOpenCycles, fn (array $open): bool => $open['account_id'] === $cycle['account_id'] && $open['start'] === (string) $cycle['start']));
 
                     if ($known === []) {
-                        return [...$result, 'status' => 'rejected', 'error' => 'unknown_cycle', 'message' => 'A conta não tem ciclo neste produto com esse início.'];
+                        return self::fakeRejected($cycle, $quantity);
                     }
 
-                    $this->fakePartialUsage[$cycle['account_id'].'|'.$result['start']] = $result['quantity'];
+                    $this->fakePartialUsage[$cycle['account_id'].'|'.$cycle['start']] = $quantity;
 
-                    return [...$result, 'status' => 'recorded', 'end' => reset($known)['end'], 'quota' => 20000];
+                    return ['account_id' => $cycle['account_id'], ...self::fakeCycleAndPackage($known[0]), 'status' => 'recorded', 'quantity' => $quantity];
                 }, $cycles)]);
             },
         ]);
@@ -479,10 +486,11 @@ trait FakeLiggoId
     protected function fakePackage(int $accountId = 1, ?int $quota = 20000, ?int $failure = null, ?array $cycle = null, array $creditCosts = []): void
     {
         $month = CarbonImmutable::now('America/Sao_Paulo')->startOfMonth();
-        $this->fakePackages[$accountId] = $quota === null ? null : [
-            'package' => ['quota' => $quota, 'price' => '490.00', 'on_demand_price' => '0.0350', 'credit_costs' => (object) $creditCosts],
-            'cycle' => $cycle ?? ['start' => $month->toDateString(), 'end' => $month->addMonth()->toDateString()],
-        ];
+        $this->fakePackages[$accountId] = $quota === null ? null : self::fakeCycleAndPackage([
+            ...($cycle ?? ['start' => $month->toDateString(), 'end' => $month->addMonth()->toDateString()]),
+            'quota' => $quota,
+            'credit_costs' => $creditCosts,
+        ]);
         $this->fakePackageFailure = $failure;
 
         if ($this->fakePackageRegistered) {
@@ -501,7 +509,40 @@ trait FakeLiggoId
 
             $found = $this->fakePackages[$accountId] ?? null;
 
-            return Http::response(['account_id' => $accountId, 'package' => $found['package'] ?? null, 'cycle' => $found['cycle'] ?? null]);
+            return Http::response(['account_id' => $accountId, 'cycle' => $found['cycle'] ?? null, 'package' => $found['package'] ?? null]);
         }]);
+    }
+
+    /**
+     * O ciclo e o pacote no formato das respostas da API (ADR 0018 da API do Liggo ID), com os preços padrão do teste e
+     * a quota padrão quando o ciclo de mentira não traz.
+     *
+     * @param  array{start: string, end: string, quota?: int, credit_costs?: array<string, string>}  $cycle
+     * @return array{cycle: array{start: string, end: string}, package: array{quota: int, price: string, on_demand_price: string, credit_costs: object}}
+     */
+    private static function fakeCycleAndPackage(array $cycle): array
+    {
+        return [
+            'cycle' => ['start' => $cycle['start'], 'end' => $cycle['end']],
+            'package' => ['quota' => $cycle['quota'] ?? 20000, 'price' => '490.00', 'on_demand_price' => '0.0350', 'credit_costs' => (object) ($cycle['credit_costs'] ?? [])],
+        ];
+    }
+
+    /**
+     * Ciclo recusado como a API devolve: só o que veio no lote, sem fim nem pacote.
+     *
+     * @param  array{account_id: int, start: string}  $cycle
+     * @return array{account_id: int, cycle: array{start: string}, status: string, quantity: string, error: string, message: string}
+     */
+    private static function fakeRejected(array $cycle, string $quantity): array
+    {
+        return [
+            'account_id' => $cycle['account_id'],
+            'cycle' => ['start' => (string) $cycle['start']],
+            'status' => 'rejected',
+            'quantity' => $quantity,
+            'error' => 'unknown_cycle',
+            'message' => 'A conta não tem ciclo neste produto com esse início.',
+        ];
     }
 }

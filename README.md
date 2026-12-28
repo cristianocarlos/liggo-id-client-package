@@ -163,16 +163,17 @@ Produto vendido por pacote (Sendo, Voko, Noto; ADR 0017 do /web) informa o consu
 ```php
 $client = app(\Liggo\IdClient\LiggoIdClient::class);
 $cycles = $client->unreportedCycles('2026-12-20');
-// [['account_id' => 1, 'start' => '2026-11-15', 'end' => '2026-12-15', 'credit_costs' => ['marketing' => '1.0000', 'transactional' => '0.2500']], …]
+// [['account_id' => 1, 'cycle' => ['start' => '2026-11-15', 'end' => '2026-12-15'],
+//   'package' => ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350', 'credit_costs' => ['marketing' => '1.0000', 'transactional' => '0.2500']]], …]
 
 $results = $client->reportUsage([
     ['account_id' => 1, 'start' => '2026-11-15', 'quantity' => 21350],
     ['account_id' => 2, 'start' => '2026-11-20', 'quantity' => 0],
 ]);
-// [['account_id' => 1, 'start' => '2026-11-15', 'status' => 'created', 'quantity' => '21350.0000'], ['account_id' => 2, …]]
+// [['account_id' => 1, 'cycle' => ['start' => '2026-11-15'], 'status' => 'created', 'quantity' => '21350.0000'], ['account_id' => 2, …]]
 ```
 
-`unreportedCycles($until)` devolve os ciclos que terminaram até o dia (`end <= until`, `end` exclusivo) e ainda não têm report, do mais antigo, até 500; o dia não pode ser depois de hoje no fuso de São Paulo. Cada ciclo traz os créditos por tipo de consumo que valiam nele (`credit_costs`, ver abaixo): conte o consumo do ciclo com eles, e não com os do pacote de hoje. Reporte todos, os sem consumo com `0`, e pergunte de novo até a lista vir vazia ou nenhum ciclo da página ser gravado (um ciclo recusado continua na lista).
+`unreportedCycles($until)` devolve os ciclos que terminaram até o dia (`end <= until`, `end` exclusivo) e ainda não têm report, do mais antigo, até 500; o dia não pode ser depois de hoje no fuso de São Paulo. Cada ciclo vem em `cycle` (`start`, `end`), ao lado do pacote que valia nele (`package`, com os créditos por tipo de consumo em `credit_costs`, ver abaixo), no formato de todas as respostas (ADR 0018 da API). Conte o consumo do ciclo com esses créditos, e não com os do pacote de hoje, e mande o `cycle.start` como `start` no `reportUsage`. Reporte todos, os sem consumo com `0`, e pergunte de novo até a lista vir vazia ou nenhum ciclo da página ser gravado (um ciclo recusado continua na lista).
 
 No `reportUsage`, a quantidade é em créditos, inteira ou com até 4 casas (`0.25`), e volta no resultado em texto com 4 casas (`"0.2500"`); o que vale um crédito (ex.: lead único no ciclo) é do produto. `details` é opcional. Até 500 ciclos por chamada, o tamanho da página da lista; mandar de novo não tem efeito (`unchanged`), e outro consumo troca o anterior (`updated`). A recusa de um ciclo (`rejected`, com `unknown_cycle` ou `cycle_not_ended`) sai no resultado dele, não como exceção; lote recusado inteiro (422, `not_package_product` 403) ou falha viram `LiggoIdException`. Chame por um agendador, nunca no caminho de uma ação da pessoa. Nos testes, `fakeUnreportedCycles($cycles, $failure)` e `fakeUsageReport($rejected, $failure)` do `FakeLiggoId`: o ciclo reportado sai da lista de mentira. As chamadas ficam em `fakeUnreportedCyclesCalls()` e `fakeUsageReportCalls()`.
 
@@ -182,12 +183,12 @@ Para mostrar na tela quanto a conta já usou do pacote no ciclo, o produto consu
 
 ```php
 $package = app(\Liggo\IdClient\LiggoIdClient::class)->package($accountId);
-// ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350',
-//  'credit_costs' => ['marketing' => '1.0000', 'transactional' => '0.2500'], 'cycle' => ['start' => '2026-12-15', 'end' => '2027-01-15']]
+// ['cycle' => ['start' => '2026-12-15', 'end' => '2027-01-15'],
+//  'package' => ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350', 'credit_costs' => ['marketing' => '1.0000', 'transactional' => '0.2500']]]
 // ou null se a conta não contrata hoje
 ```
 
-`end` é exclusivo: é o dia da renovação. O prazo de resposta é curto (3 s), porque a consulta roda na montagem da tela; guarde a resposta num cache curto, inclusive o `null` e a falha. Produto vendido por licença (`not_package_product` 403), resposta sem o ciclo ou falha viram `LiggoIdException`. Nos testes, `fakePackage($accountId, $quota, $failure, $cycle, $creditCosts)` do `FakeLiggoId` (`$quota` null = sem pacote; sem `$cycle`, o mês do calendário de hoje; sem `$creditCosts`, `{}`).
+`cycle.end` é exclusivo: é o dia da renovação. O prazo de resposta é curto (3 s), porque a consulta roda na montagem da tela; guarde a resposta num cache curto, inclusive o `null` e a falha. Produto vendido por licença (`not_package_product` 403), resposta sem o ciclo ou falha viram `LiggoIdException`. Nos testes, `fakePackage($accountId, $quota, $failure, $cycle, $creditCosts)` do `FakeLiggoId` (`$quota` null = sem pacote; sem `$cycle`, o mês do calendário de hoje; sem `$creditCosts`, `{}`).
 
 ## Consumo parcial do ciclo em curso
 
@@ -200,7 +201,7 @@ $results = $client->reportPartialUsage([
 ]);
 ```
 
-`openCycles()` devolve os ciclos em curso que ainda não receberam o parcial de hoje, até 500, cada um com o `credit_costs` dele; quem recebe sai da lista até o dia seguinte, então mande e pergunte de novo até a lista vir vazia ou nenhum ciclo da página ser gravado. No `reportPartialUsage`, a quantidade segue as regras do `reportUsage`, sem `details`; o resultado é `recorded` ou `rejected` (`unknown_cycle`, `cycle_ended`). Só o último envio vale, e o parcial não entra na cobrança: o consumo do ciclo continua indo pelo `reportUsage` depois do fim. Nos testes, `fakeOpenCycles($cycles, $failure)` do `FakeLiggoId`; as chamadas ficam em `fakePartialUsageCalls()`.
+`openCycles()` devolve os ciclos em curso que ainda não receberam o parcial de hoje, até 500, cada um com o `cycle` e o `package` dele, como `unreportedCycles`; quem recebe sai da lista até o dia seguinte, então mande e pergunte de novo até a lista vir vazia ou nenhum ciclo da página ser gravado. No `reportPartialUsage`, a quantidade segue as regras do `reportUsage`, sem `details`; o resultado é `recorded` ou `rejected` (`unknown_cycle`, `cycle_ended`). Só o último envio vale, e o parcial não entra na cobrança: o consumo do ciclo continua indo pelo `reportUsage` depois do fim. Nos testes, `fakeOpenCycles($cycles, $failure)` do `FakeLiggoId`; as chamadas ficam em `fakePartialUsageCalls()`.
 
 ## Créditos por tipo de consumo
 
