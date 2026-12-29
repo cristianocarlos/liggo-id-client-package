@@ -27,8 +27,13 @@ class LiggoSession
         return is_array($step) ? LoginStep::fromResponse($step) : null;
     }
 
+    /**
+     * Guarda o passo seguinte do login e troca o id da sessão (apagando a anterior): quem plantou o próprio cookie de
+     * sessão no navegador da pessoa não fica com o passo que ela alcançou com a senha ou o código (ADR 0035 do Sendo).
+     */
     public function storePendingStep(LoginStep $step): void
     {
+        $this->session->regenerate(true);
         $this->session->put(self::PENDING_KEY, array_filter([
             'status' => $step->status,
             'challenge_token' => $step->challengeToken,
