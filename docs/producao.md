@@ -77,6 +77,16 @@ Nenhum no pacote.
 - Logs de falha de conexão nunca levam o corpo (tokens e senhas); não mudar isso.
 - A cada mudança que um produto use: nova tag do pacote e a versão fixada no produto.
 
+## Questões a pensar
+
+### Revisão de segurança: correções a decidir (29/12/2026)
+- Problema: a revisão de 29/12/2026 achou, no pacote:
+  - fixação de sessão no meio do login (média): o id da sessão só muda no `signIn`; o passo pendente e o `challenge_token` ficam na sessão do visitante (`LiggoSession::storePendingStep`). Quem plantar o próprio cookie de sessão no navegador da vítima (por exemplo, de outro subdomínio `*.liggo.pro`) espera ela passar da senha e do 2FA e faz o `POST /login/account` antes, entrando como ela; no primeiro cadastro do 2FA, vê o `secret` dela;
+  - troca de senha no Meu perfil não muda o id da sessão (baixa): o cookie roubado continua valendo com os tokens novos;
+  - `secret` e QR do 2FA (e a lista de contas) em props de telas de visitante sem `encryptHistory` (baixa): depois do logout, o "voltar" mostra a chave num computador compartilhado.
+- Ideias: `session()->regenerate()` a cada passo pendente guardado; cookie de sessão do produto com prefixo `__Host-` (`SESSION_COOKIE`, `SESSION_SECURE_COOKIE=true`, sem domínio); `regenerate(true)` depois do `rotate` na troca de senha; `Inertia::encryptHistory()` no `TwoFactorSetupController::create` e no `ChooseAccountController::create` em HTTPS. Cada correção pede tag nova fixada nos produtos.
+- Solução provisória: nenhuma; nada está em produção.
+
 ## Referências
 - `README.md` deste pacote (instalação, variáveis, endereços reservados).
 - `config/liggo-id.php`.
