@@ -27,7 +27,7 @@ final readonly class LoginStep
      */
     public function __construct(
         public string $status,
-        public ?string $challengeToken = null,
+        #[\SensitiveParameter] public ?string $challengeToken = null,
         public ?array $twoFactorSetup = null,
         public ?array $accounts = null,
         public ?array $tokens = null,

@@ -36,7 +36,7 @@ class LiggoIdClient
     /**
      * Primeiro passo: e-mail e senha.
      */
-    public function login(string $email, string $password, string $userIp): LoginStep
+    public function login(string $email, #[\SensitiveParameter] string $password, string $userIp): LoginStep
     {
         return $this->step('v1/auth/login', [
             'email' => $email,
@@ -48,7 +48,7 @@ class LiggoIdClient
     /**
      * Código do 2FA (também confirma a configuração do 2FA).
      */
-    public function twoFactor(string $challengeToken, string $code, string $userIp): LoginStep
+    public function twoFactor(#[\SensitiveParameter] string $challengeToken, #[\SensitiveParameter] string $code, string $userIp): LoginStep
     {
         return $this->step('v1/auth/two-factor', [
             'challenge_token' => $challengeToken,
@@ -60,7 +60,7 @@ class LiggoIdClient
     /**
      * Código enviado ao e-mail antes do primeiro cadastro do 2FA (passo email_verification_required).
      */
-    public function emailVerification(string $challengeToken, string $code, string $userIp): LoginStep
+    public function emailVerification(#[\SensitiveParameter] string $challengeToken, #[\SensitiveParameter] string $code, string $userIp): LoginStep
     {
         return $this->step('v1/auth/email-verification', [
             'challenge_token' => $challengeToken,
@@ -72,7 +72,7 @@ class LiggoIdClient
     /**
      * Outro código ao e-mail: devolve o passo email_verification_required com um challenge novo.
      */
-    public function resendEmailCode(string $challengeToken, string $userIp): LoginStep
+    public function resendEmailCode(#[\SensitiveParameter] string $challengeToken, string $userIp): LoginStep
     {
         return $this->step('v1/auth/email-verification/resend', [
             'challenge_token' => $challengeToken,
@@ -83,7 +83,7 @@ class LiggoIdClient
     /**
      * Escolha da conta, quando a pessoa tem acesso ao produto em mais de uma.
      */
-    public function chooseAccount(string $challengeToken, int $accountId, string $userIp): LoginStep
+    public function chooseAccount(#[\SensitiveParameter] string $challengeToken, int $accountId, string $userIp): LoginStep
     {
         return $this->step('v1/auth/account', [
             'challenge_token' => $challengeToken,
@@ -95,7 +95,7 @@ class LiggoIdClient
     /**
      * Troca o refresh token por tokens novos.
      */
-    public function refresh(string $refreshToken, string $userIp): LoginStep
+    public function refresh(#[\SensitiveParameter] string $refreshToken, string $userIp): LoginStep
     {
         return $this->step('v1/auth/refresh', [
             'refresh_token' => $refreshToken,
@@ -122,7 +122,7 @@ class LiggoIdClient
      *
      * @return array{id: int, name: string}
      */
-    public function verifyIntegrationKey(string $clientId, string $clientSecret): array
+    public function verifyIntegrationKey(string $clientId, #[\SensitiveParameter] string $clientSecret): array
     {
         $response = $this->asProduct('v1/integration/verify', [
             'account_client_id' => $clientId,
@@ -300,7 +300,7 @@ class LiggoIdClient
      *
      * @param  list<string>  $scopes
      */
-    public function authorize(string $accessToken, array $scopes): void
+    public function authorize(#[\SensitiveParameter] string $accessToken, array $scopes): void
     {
         $this->send(fn (): Response => $this->http(withCredentials: true)
             ->withToken($accessToken)
@@ -317,7 +317,7 @@ class LiggoIdClient
      *
      * @return array{name: string, email: string, two_factor_enabled: bool, pending_email: array{email: string, expires_at: string}|null}
      */
-    public function me(string $accessToken): array
+    public function me(#[\SensitiveParameter] string $accessToken): array
     {
         $response = $this->send(fn (): Response => $this->http()->withToken($accessToken)->get('v1/auth/me'), 'v1/auth/me');
         $pending = $response->json('pending_email');
@@ -336,7 +336,7 @@ class LiggoIdClient
     /**
      * Troca o nome da pessoa.
      */
-    public function updateProfile(string $accessToken, string $name, string $userIp): void
+    public function updateProfile(#[\SensitiveParameter] string $accessToken, string $name, string $userIp): void
     {
         $this->asPerson('put', 'v1/auth/profile', $accessToken, ['name' => $name, 'user_ip' => $userIp]);
     }
@@ -344,7 +344,7 @@ class LiggoIdClient
     /**
      * Troca a senha. A API gira o refresh token do login atual com a senha nova e devolve o par novo.
      */
-    public function changePassword(string $accessToken, string $refreshToken, string $currentPassword, string $password, string $passwordConfirmation, string $userIp): LoginStep
+    public function changePassword(#[\SensitiveParameter] string $accessToken, #[\SensitiveParameter] string $refreshToken, #[\SensitiveParameter] string $currentPassword, #[\SensitiveParameter] string $password, #[\SensitiveParameter] string $passwordConfirmation, string $userIp): LoginStep
     {
         return $this->loginStep($this->asPerson('put', 'v1/auth/profile/password', $accessToken, [
             'current_password' => $currentPassword,
@@ -359,7 +359,7 @@ class LiggoIdClient
      * Pede a troca do e-mail: o Liggo ID manda o link de confirmação, que abre na gestão da conta, para o novo
      * endereço.
      */
-    public function requestEmailChange(string $accessToken, string $email, string $currentPassword, string $userIp): void
+    public function requestEmailChange(#[\SensitiveParameter] string $accessToken, string $email, #[\SensitiveParameter] string $currentPassword, string $userIp): void
     {
         $this->asPerson('post', 'v1/auth/profile/email', $accessToken, [
             'email' => $email,
@@ -371,7 +371,7 @@ class LiggoIdClient
     /**
      * Manda de novo o link da troca pendente. Devolve o novo endereço.
      */
-    public function resendEmailChange(string $accessToken, string $userIp): string
+    public function resendEmailChange(#[\SensitiveParameter] string $accessToken, string $userIp): string
     {
         $response = $this->asPerson('post', 'v1/auth/profile/email/resend', $accessToken, ['user_ip' => $userIp]);
 
@@ -381,7 +381,7 @@ class LiggoIdClient
     /**
      * Cancela a troca de e-mail pendente.
      */
-    public function cancelEmailChange(string $accessToken, string $userIp): void
+    public function cancelEmailChange(#[\SensitiveParameter] string $accessToken, string $userIp): void
     {
         $this->asPerson('delete', 'v1/auth/profile/email', $accessToken, ['user_ip' => $userIp]);
     }
@@ -390,7 +390,7 @@ class LiggoIdClient
      * Encerra o login no Liggo ID, com prazo curto: o "Sair" não espera a API. Falhas são ignoradas, porque a sessão
      * local sai de qualquer jeito; só vão para o log, já que o refresh token pode seguir valendo na API até vencer.
      */
-    public function logout(string $accessToken, string $refreshToken): void
+    public function logout(#[\SensitiveParameter] string $accessToken, #[\SensitiveParameter] string $refreshToken): void
     {
         try {
             $response = $this->http()
@@ -548,7 +548,7 @@ class LiggoIdClient
      * @param  'put'|'post'|'delete'  $method
      * @param  array<string, mixed>  $payload
      */
-    private function asPerson(string $method, string $path, string $accessToken, array $payload): Response
+    private function asPerson(string $method, string $path, #[\SensitiveParameter] string $accessToken, array $payload): Response
     {
         return $this->send(fn (): Response => $this->http(withCredentials: true)
             ->withToken($accessToken)

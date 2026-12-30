@@ -37,6 +37,12 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 ### Revisão de código (22/12/2026)
 - [ ] `LIGGO_ID_ISSUER` sem barra no fim (`https://id-api.liggo.pro`, não `https://id-api.liggo.pro/`): a API grava o `iss` sem a barra e o pacote compara o valor cru, então com a barra todo login cai em "Seu login não é mais válido" (fonte: revisão de código)
 
+### Argumentos fora do stack trace (29/12/2026)
+- [ ] Em cada produto, `zend.exception_ignore_args=On` no php.ini de produção; o pacote já marca senhas e tokens com `#[\SensitiveParameter]` (fonte: revisão de segurança de 29/12/2026)
+
+### Dependências com alertas (29/12/2026)
+- [ ] Nos produtos, `composer update` e `composer audit` sem alertas junto com a tag do pacote (em 29/12/2026 o `composer.lock` do Sendo web e da Sendo API apontava para um commit antigo do pacote; atualizado no mesmo dia pelo `composer update`, mas a tag fixada continua pendente) (fonte: revisão de segurança de 29/12/2026)
+
 ## Ordem do deploy
 1. Commit e tag do pacote com tudo o que os produtos usam.
 2. Em cada produto: `vcs` no Composer, versão fixada na tag (ou commit), `composer update liggo/id-client` e commit do `composer.lock`.
@@ -85,6 +91,17 @@ Nenhum no pacote.
   - troca de senha no Meu perfil não muda o id da sessão (baixa): o cookie roubado continua valendo com os tokens novos;
   - `secret` e QR do 2FA (e a lista de contas) em props de telas de visitante sem `encryptHistory` (baixa): depois do logout, o "voltar" mostra a chave num computador compartilhado.
 - Ideias: `session()->regenerate()` a cada passo pendente guardado; cookie de sessão do produto com prefixo `__Host-` (`SESSION_COOKIE`, `SESSION_SECURE_COOKIE=true`, sem domínio); `regenerate(true)` depois do `rotate` na troca de senha; `Inertia::encryptHistory()` no `TwoFactorSetupController::create` e no `ChooseAccountController::create` em HTTPS. Cada correção pede tag nova fixada nos produtos.
+- Solução provisória: nenhuma; nada está em produção.
+
+### Revisão de segurança, terceira rodada: correções a decidir (29/12/2026)
+- Problema: a terceira revisão de 29/12/2026 achou, no pacote (só baixas):
+  - o limite "por sessão" dos passos do login e do Meu perfil (`LiggoIdServiceProvider::configureRateLimiting`) usa o campo `email` de qualquer rota: mandar um `email` aleatório em `two-factor`, `account` ou `profile/*` dá um balde novo a cada pedido, e sobra só o teto por IP;
+  - `LoginRenewal` guarda o par renovado no cache com `Crypt::encrypt` (serializado) e lê com `Crypt::decrypt` (`unserialize`): com a `APP_KEY` do produto e escrita no cache (no Sendo, uma tabela), vira execução de código;
+  - `AccessTokenVerifier` grava o último JWKS bom com `Cache::forever` e volta a ele quando a busca falha: depois de trocar a chave por vazamento, a chave antiga volta a valer se a API cair, e reiniciar o produto não limpa o cache no banco;
+  - o par pós-troca de senha fica no cache, pelo refresh token antigo, por cerca de 130 min; com `SESSION_DRIVER=cookie` (não proibido), um cookie antigo sobrevive à troca de senha;
+  - `LiggoIdClient::http()` segue redirecionamentos: um 307/308 de uma borda errada reenviaria senha e `client_secret` a outro host;
+  - ~~nenhum `#[\SensitiveParameter]` em `LiggoIdClient::login`, `changePassword` e `requestEmailChange`~~ (resolvido em 29/12/2026: senhas, códigos, tokens e segredos do `LiggoIdClient` e o `challengeToken` do `LoginStep`; vai na próxima tag).
+- Ideias: e-mail só nos limitadores `login` e `forgot_password`, e a sessão nos outros; `encryptString(json_encode(...))`; comando `liggo-id:forget-jwks` e prazo no `last-known`; TTL curto no `rotate` e recusar o driver `cookie` em `ensureConfigured()`; `->withoutRedirecting()`. Cada correção pede tag nova fixada nos produtos.
 - Solução provisória: nenhuma; nada está em produção.
 
 ## Referências
