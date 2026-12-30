@@ -74,6 +74,7 @@ Nenhum no pacote (sem migrations). O produto precisa de cache compartilhado entr
 Nenhum no pacote.
 
 ## Cuidados permanentes em produção
+- Troca de chave de emergência no Liggo ID: `php artisan liggo-id:forget-jwks` em cada produto, logo depois de tirar a chave vazada do JWKS da API (fonte: revisão de segurança de 29/12/2026).
 - Proxies confiáveis certos no produto: o `user_ip` mandado à API é o `$request->ip()`; com o IP do proxy, qualquer um bloqueia o login de outra pessoa.
 - Com mais de uma réplica, sessão e cache compartilhados (banco ou Redis).
 - Identificar a pessoa pelo `sub` (e a conta pelo `account_id`), nunca pelo `email`.
@@ -95,13 +96,13 @@ Nenhum no pacote.
 
 ### Revisão de segurança, terceira rodada: correções a decidir (29/12/2026)
 - Problema: a terceira revisão de 29/12/2026 achou, no pacote (só baixas):
-  - o limite "por sessão" dos passos do login e do Meu perfil (`LiggoIdServiceProvider::configureRateLimiting`) usa o campo `email` de qualquer rota: mandar um `email` aleatório em `two-factor`, `account` ou `profile/*` dá um balde novo a cada pedido, e sobra só o teto por IP;
-  - `LoginRenewal` guarda o par renovado no cache com `Crypt::encrypt` (serializado) e lê com `Crypt::decrypt` (`unserialize`): com a `APP_KEY` do produto e escrita no cache (no Sendo, uma tabela), vira execução de código;
-  - `AccessTokenVerifier` grava o último JWKS bom com `Cache::forever` e volta a ele quando a busca falha: depois de trocar a chave por vazamento, a chave antiga volta a valer se a API cair, e reiniciar o produto não limpa o cache no banco;
+  - ~~o limite "por sessão" dos passos do login e do Meu perfil (`LiggoIdServiceProvider::configureRateLimiting`) usa o campo `email` de qualquer rota: mandar um `email` aleatório em `two-factor`, `account` ou `profile/*` dá um balde novo a cada pedido, e sobra só o teto por IP~~ (resolvido em 29/12/2026: o e-mail só conta no `POST /login` e no "Esqueci minha senha"; nas outras rotas, a sessão);
+  - ~~`LoginRenewal` guarda o par renovado no cache com `Crypt::encrypt` (serializado) e lê com `Crypt::decrypt` (`unserialize`): com a `APP_KEY` do produto e escrita no cache (no Sendo, uma tabela), vira execução de código~~ (resolvido em 29/12/2026: JSON com `encryptString`; valor que não abre conta como nenhum);
+  - ~~`AccessTokenVerifier` grava o último JWKS bom com `Cache::forever` e volta a ele quando a busca falha: depois de trocar a chave por vazamento, a chave antiga volta a valer se a API cair, e reiniciar o produto não limpa o cache no banco~~ (resolvido em 29/12/2026: o último bom vale 2 horas depois da última busca boa, e `php artisan liggo-id:forget-jwks` esquece as chaves na hora);
   - o par pós-troca de senha fica no cache, pelo refresh token antigo, por cerca de 130 min; com `SESSION_DRIVER=cookie` (não proibido), um cookie antigo sobrevive à troca de senha;
-  - `LiggoIdClient::http()` segue redirecionamentos: um 307/308 de uma borda errada reenviaria senha e `client_secret` a outro host;
+  - ~~`LiggoIdClient::http()` segue redirecionamentos: um 307/308 de uma borda errada reenviaria senha e `client_secret` a outro host~~ (resolvido em 29/12/2026: `withoutRedirecting()`; um 3xx vira resposta inesperada e fica no log);
   - ~~nenhum `#[\SensitiveParameter]` em `LiggoIdClient::login`, `changePassword` e `requestEmailChange`~~ (resolvido em 29/12/2026: senhas, códigos, tokens e segredos do `LiggoIdClient` e o `challengeToken` do `LoginStep`; vai na próxima tag).
-- Ideias: e-mail só nos limitadores `login` e `forgot_password`, e a sessão nos outros; `encryptString(json_encode(...))`; comando `liggo-id:forget-jwks` e prazo no `last-known`; TTL curto no `rotate` e recusar o driver `cookie` em `ensureConfigured()`; `->withoutRedirecting()`. Cada correção pede tag nova fixada nos produtos.
+- Ideias: TTL curto no `rotate` e recusar o driver `cookie` em `ensureConfigured()`. Cada correção pede tag nova fixada nos produtos (as resolvidas em 29/12/2026 vão na próxima).
 - Solução provisória: nenhuma; nada está em produção.
 
 ## Referências

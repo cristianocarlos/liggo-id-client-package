@@ -132,7 +132,9 @@ O produto não pode criar rotas com estes endereços (as dele, carregadas depois
 
 - Recusa do login (refresh recusado, token inválido): o `liggo.auth` tira a pessoa do login e volta à tela de login com o aviso.
 - Falha passageira (API fora do ar, 429, 5xx, resposta de sucesso sem o corpo esperado): segue com o token atual enquanto ele valer; sem token válido para seguir (ou sem o JWKS para conferi-lo), responde 503 com o aviso, sem tirar a pessoa do login.
-- JWKS: só um JWKS com chaves RSA vai para o cache e vira o último bom. Qualquer resposta ruim da busca (API fora do ar, 403 ou 404, página de proxy, JSON sem chaves) usa o último bom, que fica um minuto no cache antes de tentar de novo; sem ele, é falha passageira (503). Nunca desloga por causa do JWKS.
+- JWKS: só um JWKS com chaves RSA vai para o cache e vira o último bom. Qualquer resposta ruim da busca (API fora do ar, 403 ou 404, página de proxy, JSON sem chaves) usa o último bom, que fica um minuto no cache antes de tentar de novo e vale até duas horas depois da última busca boa; sem ele, é falha passageira (503). Nunca desloga por causa do JWKS.
+- Troca de chave de emergência no Liggo ID: depois de tirar a chave vazada do JWKS da API, rode `php artisan liggo-id:forget-jwks` em cada produto (reiniciar não limpa o cache no banco).
+- O cliente HTTP não segue redirecionamento: um 3xx da API é resposta inesperada (passageira) e fica no log, para a senha e o `client_secret` não irem a outro host.
 - Falhas de conexão ficam no log (`warning`) com o endereço e se a conexão chegou a ser aberta, nunca com o corpo (tokens e senhas).
 - O `VerifiedToken` fica no container só durante a requisição.
 

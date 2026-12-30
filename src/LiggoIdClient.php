@@ -404,7 +404,7 @@ class LiggoIdClient
             return;
         }
 
-        if ($response->failed()) {
+        if ($response->failed() || $response->redirect()) {
             Log::warning('Liggo ID não encerrou o login no Sair.', ['status' => $response->status(), 'error' => $response->json('error')]);
         }
     }
@@ -584,6 +584,15 @@ class LiggoIdClient
             throw LiggoIdException::unreachable();
         }
 
+        if ($response->redirect()) {
+            Log::warning('Liggo ID respondeu com redirecionamento, que não é seguido: confira o liggo-id.api_url e a borda.', [
+                'path' => $path,
+                'status' => $response->status(),
+            ]);
+
+            throw LiggoIdException::unexpectedResponse();
+        }
+
         if ($response->failed()) {
             throw new LiggoIdException(
                 (string) $response->json('message', 'O Liggo ID recusou o pedido.'),
@@ -621,7 +630,8 @@ class LiggoIdClient
 
     /**
      * Pedido à API, com os prazos de conexão e de resposta separados. Com as credenciais do produto, confere antes que
-     * elas estão configuradas.
+     * elas estão configuradas. Não segue redirecionamento: um 307 ou 308 de uma borda mal configurada reenviaria a
+     * senha e o client_secret para outro host.
      */
     private function http(bool $withCredentials = false): PendingRequest
     {
@@ -635,7 +645,8 @@ class LiggoIdClient
             ->acceptJson()
             ->asJson()
             ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
-            ->timeout(self::TIMEOUT_SECONDS);
+            ->timeout(self::TIMEOUT_SECONDS)
+            ->withoutRedirecting();
     }
 
     /**

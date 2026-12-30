@@ -4,8 +4,10 @@ namespace Liggo\IdClient;
 
 use Closure;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
+use JsonException;
 
 /**
  * Renova o login guardado na sessão: troca o refresh token por um par novo, confere o access token e guarda tudo.
@@ -127,7 +129,8 @@ class LoginRenewal
     }
 
     /**
-     * Põe na sessão o login renovado por outra requisição, se houver.
+     * Põe na sessão o login renovado por outra requisição, se houver. O cache guarda JSON cifrado, sem serialize do PHP:
+     * quem escrevesse no cache com a APP_KEY não monta um objeto na leitura. Valor que não abre conta como nenhum.
      */
     private function restoreRenewed(string $key): bool
     {
@@ -137,7 +140,17 @@ class LoginRenewal
             return false;
         }
 
-        $this->session->restoreLogin((array) Crypt::decrypt($renewed));
+        try {
+            $login = json_decode(Crypt::decryptString($renewed), true, flags: JSON_THROW_ON_ERROR);
+        } catch (DecryptException|JsonException) {
+            return false;
+        }
+
+        if (! is_array($login)) {
+            return false;
+        }
+
+        $this->session->restoreLogin($login);
 
         return true;
     }
@@ -148,7 +161,7 @@ class LoginRenewal
     private function remember(string $key, LoginStep $step): VerifiedToken
     {
         $token = $this->store($step);
-        Cache::put($key, Crypt::encrypt($this->session->login()), $this->renewedSeconds($step));
+        Cache::put($key, Crypt::encryptString(json_encode($this->session->login(), JSON_THROW_ON_ERROR)), $this->renewedSeconds($step));
 
         return $token;
     }
