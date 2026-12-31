@@ -14,7 +14,7 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 - [ ] Testes do pacote com Testbench quando entrar o segundo produto (README do Sendo). Até lá, o pacote é testado pelos testes do Sendo.
 
 ### Tag do pacote para o primeiro deploy
-- [ ] Criar a primeira tag do pacote a partir do `main` do dia do deploy e fixá-la nos produtos: o Sendo depende das telas (paleta e escala `--produto-*` no `theme.css`, login em vitrine com os papéis `vitrine-*` e o `productTagline`) e dos métodos do consumo (`package()` com o `cycle`, `unreportedCycles()`, `reportUsage()`, `openCycles()`, `reportPartialUsage()`, o enum `UsageType` e o `credit_costs`). A API do Liggo ID vai no ar antes dos produtos (fonte: ADRs 0027, 0029, 0030 e 0032 do sendo/web; ADRs 0012 a 0018 do id/api; ADRs 0040 e 0041 do id/web).
+- [ ] Criar a primeira tag do pacote a partir do `main` do dia do deploy e fixá-la nos produtos: o Sendo depende das telas (paleta e escala `--produto-*` no `theme.css`, login em vitrine com os papéis `vitrine-*` e o `productTagline`) e dos métodos do consumo (`package()` com o `cycle`, `unreportedCycles()`, `reportUsage()`, `openCycles()`, `reportPartialUsage()`). A API do Liggo ID vai no ar antes dos produtos (fonte: ADRs 0027, 0030 e 0032 do sendo/web; ADRs 0012 a 0018 do id/api; ADRs 0040 e 0041 do id/web).
 
 ### Revisão de código (22/12/2026)
 - [ ] `LIGGO_ID_ISSUER` sem barra no fim (`https://id-api.liggo.pro`, não `https://id-api.liggo.pro/`): a API grava o `iss` sem a barra e o pacote compara o valor cru, então com a barra todo login cai em "Seu login não é mais válido" (fonte: revisão de código)

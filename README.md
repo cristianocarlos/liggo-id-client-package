@@ -166,7 +166,7 @@ Produto vendido por pacote (Sendo, Voko, Noto; ADR 0017 do /web) informa o consu
 $client = app(\Liggo\IdClient\LiggoIdClient::class);
 $cycles = $client->unreportedCycles('2026-12-20');
 // [['account_id' => 1, 'cycle' => ['start' => '2026-11-15', 'end' => '2026-12-15'],
-//   'package' => ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350', 'credit_costs' => ['marketing' => '1.0000', 'transactional' => '0.2500']]], …]
+//   'package' => ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350', 'credit_costs' => ['marketing' => '1.0000', 'utility' => '0.1000']]], …]
 
 $results = $client->reportUsage([
     ['account_id' => 1, 'start' => '2026-11-15', 'quantity' => 21350],
@@ -186,7 +186,7 @@ Para mostrar na tela quanto a conta já usou do pacote no ciclo, o produto consu
 ```php
 $package = app(\Liggo\IdClient\LiggoIdClient::class)->package($accountId);
 // ['cycle' => ['start' => '2026-12-15', 'end' => '2027-01-15'],
-//  'package' => ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350', 'credit_costs' => ['marketing' => '1.0000', 'transactional' => '0.2500']]]
+//  'package' => ['quota' => 20000, 'price' => '490.00', 'on_demand_price' => '0.0350', 'credit_costs' => ['marketing' => '1.0000', 'utility' => '0.1000']]]
 // ou null se a conta não contrata hoje
 ```
 
@@ -207,7 +207,7 @@ $results = $client->reportPartialUsage([
 
 ## Créditos por tipo de consumo
 
-Cada pacote diz quantos créditos gasta cada tipo de consumo (ADR 0034 do /web do Liggo ID), no `credit_costs` do `package()` e de cada ciclo do `unreportedCycles()`: as chaves são os valores do enum `Liggo\IdClient\UsageType` (`marketing`, mensagens de marketing e e-mail marketing; `transactional`, e-mail transacional; `utility`, mensagem de utilidade), e os valores, créditos em texto com 4 casas (`"0.2500"`). Faça a conta com `bcmath`, nunca com `float`. Tipo que o pacote não usa não vem; o objeto vazio é o pacote que não diferencia tipos. O Liggo ID só recebe o total em créditos no `reportUsage`; como contar cada tipo é do produto.
+Cada pacote diz quantos créditos gasta cada tipo de consumo (ADR 0034 do /web do Liggo ID), no `credit_costs` do `package()` e de cada ciclo do `unreportedCycles()`: as chaves são os valores do enum `Liggo\IdClient\UsageType` (`marketing`, mensagens de marketing; `utility`, mensagem de utilidade), e os valores, créditos em texto com 4 casas (`"0.1000"`). Faça a conta com `bcmath`, nunca com `float`. Tipo que o pacote não usa não vem; o objeto vazio é o pacote que não diferencia tipos. O Liggo ID só recebe o total em créditos no `reportUsage`; como contar cada tipo é do produto.
 
 ## Testes do produto
 

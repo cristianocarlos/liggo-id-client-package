@@ -183,7 +183,7 @@ class LiggoIdClient
      *
      * @param  string  $until  AAAA-MM-DD.
      * @return list<array{account_id: int, cycle: array{start: string, end: string}, package: array{quota: int, price: string, on_demand_price: string, credit_costs: array<string, string>}}>
-     *                                                                                                                                                                                         credit_costs pelo valor de UsageType, em texto com 4 casas ("0.2500")
+     *                                                                                                                                                                                         credit_costs pelo valor de UsageType, em texto com 4 casas ("0.1000")
      */
     public function unreportedCycles(string $until): array
     {
@@ -453,7 +453,7 @@ class LiggoIdClient
     }
 
     /**
-     * Créditos por tipo de consumo da resposta da API ({"marketing": "1.0000", "transactional": "0.2500"}), na ordem de
+     * Créditos por tipo de consumo da resposta da API ({"marketing": "1.0000", "utility": "0.1000"}), na ordem de
      * UsageType e em texto. Tipo que o pacote não usa não vem; tipo que este pacote ainda não conhece é ignorado. Valor
      * fora do formato vira LiggoIdException.
      *
