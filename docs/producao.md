@@ -5,7 +5,7 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 ## Pendências antes do deploy
 
 ### Versão do pacote nos produtos (revisão de segurança, 13/12/2026)
-- [ ] Fixar no `composer.json` de cada produto uma tag ou um commit do pacote no lugar de `"liggo/id-client": "*@dev"` (item 7c de `sendo/web/docs/seguranca-do-acesso.md`). O repositório ainda não tem nenhuma tag.
+- [ ] Fixar no `composer.json` de cada produto uma tag ou um commit do pacote no lugar de `"liggo/id-client": "*@dev"`. O repositório ainda não tem nenhuma tag.
 
 ### Repositório do pacote no servidor (README do Sendo)
 - [ ] Deixar o repositório git do pacote (`https://github.com/cristianocarlos/liggo-id-client-package.git`) acessível ao servidor de deploy e trocar, em cada produto, o repositório `path` (`../../id/client-package`) por `vcs` no Composer (README do Sendo, "Antes do deploy").
@@ -13,26 +13,8 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 ### Testes do próprio pacote (README do Sendo)
 - [ ] Testes do pacote com Testbench quando entrar o segundo produto (README do Sendo). Até lá, o pacote é testado pelos testes do Sendo.
 
-### Paleta da Liggo no theme.css (25/12/2026)
-- [ ] O `theme.css` trocou as variáveis antigas (`--car`, `--ink`, `--mut`…) pelos papéis da paleta e pela escala `--produto-*`: todo produto que usa o pacote precisa da versão nova das telas e do `app.css` (no Sendo, ADR 0031) no mesmo deploy (fonte: ADR 0031 do Sendo, ADR 0037 do id/web).
-
-### Login dos produtos em vitrine (26/12/2026)
-- [ ] Nova tag do pacote com o `AuthLayout` em vitrine, os papéis `vitrine-*` e a animação no `theme.css` e o `productTagline`, fixada em cada produto no mesmo deploy da versão dele que carrega a Gabarito 600 no `vite.config.ts` e passa a marca sem cor própria (no Sendo, `resources/js/layouts/AuthLayout.tsx`) (fonte: ADR 0041 do id/web).
-
-### Report de uso por ciclo encerrado (25/12/2026)
-- [ ] Nova tag do pacote com o `LiggoIdClient::unreportedCycles` (`GET /v1/cycles/unreported`) e o `LiggoIdClient::reportUsage` por ciclo (`POST /v1/usage-report`), fixada no Sendo, que os usa no agendador (ADR 0027 do sendo/web). O `cycles()` saiu. A API do Liggo ID com os dois endpoints vai no ar antes do produto (ADRs 0012 e 0013 de lá) (fonte: pedido do usuário).
-
-### Consumo parcial do ciclo em curso (25/12/2026)
-- [ ] Nova tag do pacote com `LiggoIdClient::openCycles()` (`GET /v1/cycles/open`), `LiggoIdClient::reportPartialUsage()` (`POST /v1/partial-usage`) e o `fakeOpenCycles()` do `FakeLiggoId`, fixada no Sendo, que os usa no agendador (ADR 0030 do sendo/web). A API do Liggo ID com os dois endpoints vai no ar antes (ADR 0017 de lá) (fonte: pedido do usuário).
-
-### Pacote ativo da conta (22/12/2026)
-- [ ] `LiggoIdClient::package()` chama o `GET /v1/package` do id/api (ADR 0014 de lá): a API com ele precisa estar no ar antes do produto que usa o método (o Sendo, na lateral e no Início). Fixar nos produtos a versão do pacote que traz o método (fonte: ADR 0027 do sendo/web).
-
-### Ciclo e pacote do dia (25/12/2026)
-- [ ] `LiggoIdClient::package()` passa a exigir o `cycle` na resposta do `GET /v1/package` (ADR 0012 do id/api): a API com ele precisa estar no ar antes do produto com esta versão do pacote, senão a tela de consumo do Sendo cai em "Liggo ID indisponível". Fixar nos produtos a versão do pacote que traz o ciclo (fonte: pedido do usuário, ADR 0012 do id/api).
-
-### Créditos por tipo de consumo (25/12/2026)
-- [ ] Nova tag do pacote com o enum `UsageType` e o `credit_costs` no `package()` e no `unreportedCycles()` (ADR 0034 do id/web), fixada no Sendo. A API do Liggo ID com o `credit_costs` vai no ar antes: o pacote aceita a resposta sem ele (lê como `{}`), mas aí o Sendo conta cada tipo a 1 crédito (fonte: pedido do usuário, ADR 0029 do sendo/web).
+### Tag do pacote para o primeiro deploy
+- [ ] Criar a primeira tag do pacote a partir do `main` do dia do deploy e fixá-la nos produtos: o Sendo depende das telas (paleta e escala `--produto-*` no `theme.css`, login em vitrine com os papéis `vitrine-*` e o `productTagline`) e dos métodos do consumo (`package()` com o `cycle`, `unreportedCycles()`, `reportUsage()`, `openCycles()`, `reportPartialUsage()`, o enum `UsageType` e o `credit_costs`). A API do Liggo ID vai no ar antes dos produtos (fonte: ADRs 0027, 0029, 0030 e 0032 do sendo/web; ADRs 0012 a 0018 do id/api; ADRs 0040 e 0041 do id/web).
 
 ### Revisão de código (22/12/2026)
 - [ ] `LIGGO_ID_ISSUER` sem barra no fim (`https://id-api.liggo.pro`, não `https://id-api.liggo.pro/`): a API grava o `iss` sem a barra e o pacote compara o valor cru, então com a barra todo login cai em "Seu login não é mais válido" (fonte: revisão de código)
@@ -109,6 +91,6 @@ Nenhum no pacote.
 - `README.md` deste pacote (instalação, variáveis, endereços reservados).
 - `config/liggo-id.php`.
 - `src/LiggoIdClient.php` (`ensureSecureApiUrl`, timeouts).
-- `../../sendo/web/docs/seguranca-do-acesso.md` (itens 1, 4, 5 e 7c).
+- `../../sendo/web/docs/producao.md` ("Servidor e proxy").
 - `../../sendo/web/README.md` ("Antes do deploy").
 - ADR 0004 e ADR 0006 do Sendo (`../../sendo/web/docs/adr/`).

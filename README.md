@@ -104,7 +104,7 @@ Laravel 13, Inertia v3 com React 19, TypeScript, Tailwind v4 e Wayfinder (com o 
        --produto-50: #...;
        /* ... */
        --produto-900: #...;
-       /* Só em produto de cor clara (mostarda, oliva): */
+       /* Só em produto de cor clara (laranja, verde, mostarda): */
        /* --sobre-marca: var(--tinta-900); */
    }
    ```
