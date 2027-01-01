@@ -8,7 +8,7 @@ Tudo o que é preciso para levar o pacote `liggo/id-client` a produção, num lu
 - [ ] Fixar no `composer.json` de cada produto uma tag ou um commit do pacote no lugar de `"liggo/id-client": "*@dev"`. O repositório ainda não tem nenhuma tag.
 
 ### Repositório do pacote no servidor (README do Sendo)
-- [ ] Deixar o repositório git do pacote (`https://github.com/cristianocarlos/liggo-id-client-package.git`) acessível ao servidor de deploy e trocar, em cada produto, o repositório `path` (`../../id/client-package`) por `vcs` no Composer (README do Sendo, "Antes do deploy").
+- [ ] Deixar o repositório git do pacote (`https://github.com/liggo-pro/liggo-id-client-package.git`) acessível ao servidor de deploy e trocar, em cada produto, o repositório `path` (`../../id/client-package`) por `vcs` no Composer (README do Sendo, "Antes do deploy").
 
 ### Testes do próprio pacote (README do Sendo)
 - [ ] Testes do pacote com Testbench quando entrar o segundo produto (README do Sendo). Até lá, o pacote é testado pelos testes do Sendo.
