@@ -1,6 +1,6 @@
 # liggo/id-client
 
-Tudo o que um produto Liggo (Sendo, Voko, Noto, Mono) faz com a API do Liggo ID, num pacote só, com o backend Laravel e as telas Inertia/React:
+Tudo o que um produto Liggo (Sendo, Voko, Noto, Mono, Nubo) faz com a API do Liggo ID, num pacote só, com o backend Laravel e as telas Inertia/React:
 
 - login: senha, código do 2FA, configuração do 2FA no primeiro login, escolha da conta, renovação do token e sair;
 - "Esqueci minha senha" (o pedido do link; a nova senha é criada na gestão da conta do Liggo ID, onde o link abre);
@@ -160,7 +160,7 @@ Uma API só de backend usa só o `LiggoIdClient` e o `FakeLiggoId`: sem `LiggoId
 
 ## Report de uso por ciclo encerrado
 
-Produto vendido por pacote (Sendo, Voko, Noto; ADR 0017 do /web) informa o consumo de cada ciclo que terminou (ADRs 0012 e 0013 da API), com as credenciais do produto: pergunta os ciclos sem report e manda o consumo de cada um.
+Produto vendido por pacote (Sendo, Voko, Noto, Nubo; ADR 0017 do /web) informa o consumo de cada ciclo que terminou (ADRs 0012 e 0013 da API), com as credenciais do produto: pergunta os ciclos sem report e manda o consumo de cada um.
 
 ```php
 $client = app(\Liggo\IdClient\LiggoIdClient::class);
